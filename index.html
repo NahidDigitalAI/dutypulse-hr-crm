@@ -1,0 +1,2672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DutyPulse HR CRM — August 2026 Attendance & Duty Management</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- SheetJS (xlsx) CDN for automatic Excel import & export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    @media print {
+      #sidebar, #mobile-overlay, #top-header-actions, .no-print { display: none !important; }
+      #main-wrapper { margin-left: 0 !important; padding: 0 !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .print-break-avoid { break-inside: avoid; }
+      table { font-size: 11px !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Mobile Sidebar Overlay -->
+  <div id="mobile-overlay" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden lg:hidden transition-opacity"></div>
+
+  <div class="flex min-h-screen">
+    <!-- ==================== SIDEBAR NAVIGATION ==================== -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-xl">
+      <!-- Brand Logo -->
+      <div class="h-16 flex items-center justify-between px-5 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30">
+            <i data-lucide="clock-4" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-bold text-white tracking-tight leading-none">DutyPulse</div>
+            <div class="text-[11px] text-indigo-300 font-medium mt-0.5">HR Attendance CRM</div>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Month Badge -->
+      <div class="px-4 pt-4 pb-2">
+        <div class="bg-slate-800/80 border border-slate-700/70 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Active Cycle</div>
+            <div class="text-sm font-semibold text-white">August 2026</div>
+          </div>
+          <span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">31 Days</span>
+        </div>
+      </div>
+
+      <!-- Nav Links -->
+      <nav class="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
+        <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>HR Dashboard</span>
+        </button>
+        <button onclick="switchView('sheets')" id="nav-sheets" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Employee Duty Sheets</span>
+        </button>
+        <button onclick="switchView('daily')" id="nav-daily" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <i data-lucide="clipboard-edit" class="w-4 h-4"></i>
+          <span>Manual Entry</span>
+        </button>
+        <button onclick="switchView('policy')" id="nav-policy" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>HR Policy &amp; Holidays</span>
+        </button>
+      </nav>
+
+      <!-- Policy Quick Summary Footer -->
+      <div class="p-4 border-t border-slate-800 bg-slate-900/60">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Active Rules</div>
+        <div class="space-y-1.5 text-xs text-slate-300">
+          <div class="flex justify-between"><span>Office In:</span><span id="sb-rule-in" class="font-semibold text-white">10:00 AM</span></div>
+          <div class="flex justify-between"><span>Grace Limit:</span><span id="sb-rule-grace" class="font-semibold text-amber-300">10:15 AM</span></div>
+          <div class="flex justify-between"><span>Max Break:</span><span id="sb-rule-break" class="font-semibold text-indigo-300">2h 00m</span></div>
+          <div class="flex justify-between"><span>Overtime After:</span><span id="sb-rule-out" class="font-semibold text-emerald-300">10:00 PM</span></div>
+          <div class="flex justify-between"><span>Friday Off:</span><span id="sb-rule-friday" class="font-semibold text-teal-300">+10h Auto</span></div>
+          <div class="flex justify-between"><span>Holiday (Eid/Puja):</span><span id="sb-rule-holiday" class="font-semibold text-violet-300">+10h Full</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <div id="main-wrapper" class="flex-1 lg:ml-64 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="truncate">
+            <h1 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900 truncate">HR Dashboard</h1>
+            <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block">Monthly attendance overview &amp; payroll hour balance for August 2026</p>
+          </div>
+        </div>
+
+        <div id="top-header-actions" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Import Excel (.xlsx) -->
+          <button onclick="openImportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition-colors">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span class="hidden md:inline">Import Excel (.xlsx)</span>
+            <span class="md:hidden">Import</span>
+          </button>
+          <!-- Declare Holiday -->
+          <button onclick="openHolidayModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-violet-600/20 transition-colors">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span class="hidden xl:inline">+ Declare Holiday</span>
+          </button>
+          <!-- Add Employee -->
+          <button onclick="openAddEmployeeModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs sm:text-sm font-semibold text-white transition-colors">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span class="hidden xl:inline">+ Add Staff</span>
+          </button>
+          <!-- Export Workbook (.xlsx) -->
+          <button onclick="exportFullWorkbook()" title="Export Full Excel Workbook (.xlsx)" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors">
+            <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i>
+            <span class="hidden lg:inline">Export .xlsx</span>
+          </button>
+          <!-- Time Format Toggle -->
+          <button onclick="toggleTimeFormat()" id="btn-time-format" title="Toggle 12h / 24h Time Display" class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span id="time-format-label">12h</span>
+          </button>
+          <!-- Print -->
+          <button onclick="window.print()" title="Print Report" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic View Container -->
+      <main class="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto space-y-6">
+
+        <!-- ==================== VIEW 1: HR DASHBOARD ==================== -->
+        <section id="view-dashboard" class="space-y-6">
+          <!-- 5 KPI Cards -->
+          <div id="dashboard-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs print-break-avoid">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Overtime (+) vs. Loss Time (-)</h2>
+                  <p class="text-xs text-slate-500">Total monthly hours per employee</p>
+                </div>
+                <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">Hours Comparison</span>
+              </div>
+              <div class="h-72 w-full relative">
+                <canvas id="chart-ot-loss"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs print-break-avoid">
+              <div class="mb-4">
+                <h2 class="text-base font-bold text-slate-900">Attendance Breakdown</h2>
+                <p id="chart-breakdown-sub" class="text-xs text-slate-500">All staff daily logs combined</p>
+              </div>
+              <div class="h-72 w-full relative flex items-center justify-center">
+                <canvas id="chart-breakdown"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Employee Performance & Payroll Summary Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden print-break-avoid">
+            <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Employee Performance &amp; Payroll Summary</h2>
+                <p class="text-xs text-slate-500">Click "View Sheet" to inspect or edit any employee's duty sheet</p>
+              </div>
+              <div class="flex items-center gap-2 no-print">
+                <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  <span>Export CSV</span>
+                </button>
+                <button onclick="openAddEmployeeModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition-colors">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  <span>Add Employee</span>
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Employee</th>
+                    <th class="py-3.5 px-3 text-center">Present</th>
+                    <th class="py-3.5 px-3 text-center">Paid Fridays</th>
+                    <th class="py-3.5 px-3 text-center">Paid Holidays</th>
+                    <th class="py-3.5 px-3 text-center">Absent</th>
+                    <th class="py-3.5 px-3 text-center">Late (&gt;10:15)</th>
+                    <th class="py-3.5 px-3 text-right">Total Duty (incl. Offs)</th>
+                    <th class="py-3.5 px-3 text-right">Overtime (+)</th>
+                    <th class="py-3.5 px-3 text-right">Loss Time (-)</th>
+                    <th class="py-3.5 px-3 text-right">Net Balance</th>
+                    <th class="py-3.5 px-4 text-right no-print">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-summary-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: EMPLOYEE DUTY SHEETS ==================== -->
+        <section id="view-sheets" class="hidden space-y-5">
+          <!-- Employee Selector Pills -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs no-print">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Select Employee</span>
+              <div class="flex items-center gap-2">
+                <button onclick="openAddEmployeeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Add Employee</span>
+                </button>
+                <button onclick="promptDeleteCurrentEmployee()" id="btn-delete-emp" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  <span>Delete Staff</span>
+                </button>
+              </div>
+            </div>
+            <div id="employee-selector-pills" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Selected Employee Mini-KPI Strip -->
+          <div id="sheet-employee-kpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+          <!-- Filters & Search Bar -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 no-print">
+            <div id="sheet-filter-pills" class="flex flex-wrap items-center gap-1.5"></div>
+            <div class="relative w-full lg:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="sheet-search-input" type="text" oninput="renderDutySheetTable()" placeholder="Search date, day, or HR note..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all" />
+            </div>
+          </div>
+
+          <!-- 31-Day Duty Sheet Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 id="sheet-table-heading" class="text-base font-bold text-slate-900">Duty Sheet — August 2026</h2>
+                <p class="text-xs text-slate-500">Click any row or the Edit button to update check-in, break, check-out, or HR notes</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="exportCSV()" class="no-print inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600">
+                  <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  <span>CSV</span>
+                </button>
+                <span id="sheet-row-count" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">31 days</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse whitespace-nowrap">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-3.5">Date</th>
+                    <th class="py-3 px-2.5">Day</th>
+                    <th class="py-3 px-2.5">Check-In</th>
+                    <th class="py-3 px-2.5">Break Out</th>
+                    <th class="py-3 px-2.5">Break In</th>
+                    <th class="py-3 px-2.5">Break Dur.</th>
+                    <th class="py-3 px-2.5">Check-Out</th>
+                    <th class="py-3 px-2.5 text-right">Work Hour</th>
+                    <th class="py-3 px-2.5 text-right">Overtime (+)</th>
+                    <th class="py-3 px-2.5 text-right">Loss (-)</th>
+                    <th class="py-3 px-3">Status</th>
+                    <th class="py-3 px-3">HR Note</th>
+                    <th class="py-3 px-3.5 text-right no-print">Edit</th>
+                  </tr>
+                </thead>
+                <tbody id="duty-sheet-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: MANUAL ENTRY (ONE-BY-ONE & DAILY REGISTER) ==================== -->
+        <section id="view-daily" class="hidden space-y-5">
+          <!-- Sub-tab Switcher -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-2 shadow-xs inline-flex flex-wrap gap-1.5">
+            <button onclick="switchManualSubTab('one-by-one')" id="subtab-one-by-one" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+              <span>One-by-One Entry (Fast Form)</span>
+            </button>
+            <button onclick="switchManualSubTab('daily-register')" id="subtab-daily-register" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2">
+              <i data-lucide="table" class="w-4 h-4"></i>
+              <span>Daily All-Staff Register</span>
+            </button>
+          </div>
+
+          <!-- SUB-TAB 1: ONE-BY-ONE FAST ENTRY FORM -->
+          <div id="manual-panel-one-by-one" class="space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <!-- Fast Entry Form Card -->
+              <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                  <div>
+                    <h2 class="text-base font-bold text-slate-900">One-by-One Attendance Entry</h2>
+                    <p class="text-xs text-slate-500">Enter attendance one record at a time without Excel. Use the quick save buttons to advance automatically.</p>
+                  </div>
+                  <button onclick="openAddEmployeeModal()" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                    <span>New Employee</span>
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select Employee</label>
+                    <select id="obo-emp" onchange="loadOneByOneRecord()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"></select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select Date</label>
+                    <select id="obo-date" onchange="loadOneByOneRecord()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"></select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Attendance Status</label>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" onclick="setOboType('WORKING')" id="obo-type-WORKING" class="obo-type-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">Present / Working</button>
+                    <button type="button" onclick="setOboType('ABSENT')" id="obo-type-ABSENT" class="obo-type-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">Absent</button>
+                    <button type="button" onclick="setOboType('FRIDAY')" id="obo-type-FRIDAY" class="obo-type-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">Friday Off (+10h)</button>
+                    <button type="button" onclick="setOboType('HOLIDAY')" id="obo-type-HOLIDAY" class="obo-type-btn px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">Holiday (Eid/Puja)</button>
+                  </div>
+                </div>
+
+                <!-- Working Time Inputs -->
+                <div id="obo-time-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Check-In</label>
+                    <input id="obo-checkin" type="time" oninput="updateOboLiveCard()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lunch / Break Out</label>
+                    <input id="obo-breakout" type="time" oninput="updateOboLiveCard()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lunch / Break In</label>
+                    <input id="obo-breakin" type="time" oninput="updateOboLiveCard()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Check-Out</label>
+                    <input id="obo-checkout" type="time" oninput="updateOboLiveCard()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+                  </div>
+                </div>
+
+                <!-- Holiday Label (shown only when HOLIDAY is active) -->
+                <div id="obo-holiday-box" class="hidden bg-violet-50 border border-violet-200 rounded-xl p-3.5 space-y-2">
+                  <div class="text-xs font-bold text-violet-900">Holiday Occasion Label</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="document.getElementById('obo-note').value='Eid Holiday'" class="px-2.5 py-1 rounded-lg bg-white hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Eid Holiday</button>
+                    <button type="button" onclick="document.getElementById('obo-note').value='Durga Puja'" class="px-2.5 py-1 rounded-lg bg-white hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Durga Puja</button>
+                    <button type="button" onclick="document.getElementById('obo-note').value='Govt Holiday'" class="px-2.5 py-1 rounded-lg bg-white hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Govt Holiday</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">HR Note / Holiday Label</label>
+                  <input id="obo-note" type="text" placeholder="Optional note (e.g., Traffic delay, Approved half day, Eid Holiday...)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                  <button type="button" onclick="saveOneByOne('stay')" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition-colors">
+                    Save Only
+                  </button>
+                  <button type="button" onclick="saveOneByOne('nextEmp')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs sm:text-sm font-semibold text-white transition-colors">
+                    <span>Save &amp; Next Employee</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                  </button>
+                  <button type="button" onclick="saveOneByOne('nextDay')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-indigo-600/20 transition-colors">
+                    <span>Save &amp; Next Day</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Live Real-Time Calculation Card -->
+              <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col justify-between space-y-5">
+                <div>
+                  <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Live Calculation</span>
+                    <span id="obo-live-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">On-Time</span>
+                  </div>
+                  <div id="obo-live-emp-info" class="text-sm font-semibold text-slate-200 mb-4">Korim Ahmed &bull; Aug 01</div>
+
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5">
+                      <div class="text-[11px] text-slate-400 font-medium">Net Work Hour</div>
+                      <div id="obo-live-work" class="text-2xl font-extrabold font-mono text-white mt-1">10:00</div>
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5">
+                      <div class="text-[11px] text-slate-400 font-medium">Break Duration</div>
+                      <div id="obo-live-break" class="text-2xl font-extrabold font-mono text-indigo-300 mt-1">02:00</div>
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5">
+                      <div class="text-[11px] text-slate-400 font-medium">Overtime (+)</div>
+                      <div id="obo-live-ot" class="text-xl font-extrabold font-mono text-emerald-400 mt-1">+00:00</div>
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5">
+                      <div class="text-[11px] text-slate-400 font-medium">Loss Time (-)</div>
+                      <div id="obo-live-loss" class="text-xl font-extrabold font-mono text-rose-400 mt-1">-00:00</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="text-xs text-slate-400 bg-slate-800/60 rounded-xl p-3.5 border border-slate-800 leading-relaxed">
+                  <strong class="text-slate-200">Policy Check:</strong> Grace up to 10:15 AM. Standard 2h break deducted. Break &gt;2h adds to Loss (-). Duty &gt;10h counts as Overtime (+).
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Entries Mini-Log -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-900">Recent Manual Entries (This Session)</h3>
+                <span id="recent-entries-count" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">0 saved</span>
+              </div>
+              <div id="recent-entries-list" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                <div class="py-4 text-center text-slate-400">No entries saved yet in this session. Use the form above to log attendance.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 2: DAILY ALL-STAFF REGISTER -->
+          <div id="manual-panel-daily-register" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Daily HR Attendance Register</h2>
+                <p class="text-xs text-slate-500">Select any date to quickly update all employees' check-in, break, and check-out times on one screen.</p>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <button onclick="changeDailyDate(-1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600" title="Previous Day">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <select id="daily-date-select" onchange="renderDailyQuickEntry()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                <button onclick="changeDailyDate(1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600" title="Next Day">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Automatic Friday Off Banner -->
+            <div id="daily-friday-banner" class="hidden bg-teal-50 border border-teal-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="calendar-heart" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-teal-900">Weekly Off (Friday) — Automatic Paid Duty Credit</div>
+                  <div id="daily-friday-banner-text" class="text-xs text-teal-700">Every employee automatically receives 10:00h paid duty time with 00:00 overtime and 00:00 loss time.</div>
+                </div>
+              </div>
+              <button onclick="markAllFridayOff()" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors">
+                <i data-lucide="check-check" class="w-4 h-4"></i>
+                <span id="btn-mark-all-friday-label">Mark All Friday Off (+10h Auto)</span>
+              </button>
+            </div>
+
+            <!-- Active Holiday Banner -->
+            <div id="daily-holiday-banner" class="hidden bg-violet-50 border border-violet-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div id="daily-holiday-banner-title" class="text-sm font-bold text-violet-950">Public / Festival Holiday — Full Duty Credit</div>
+                  <div id="daily-holiday-banner-text" class="text-xs text-violet-700">All staff receive automatic 10:00h full duty with 00:00 overtime and 00:00 loss time.</div>
+                </div>
+              </div>
+              <button onclick="clearDailyHoliday()" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-violet-300 bg-white hover:bg-violet-100 text-violet-800 text-xs font-semibold transition-colors">
+                <i data-lucide="undo-2" class="w-4 h-4"></i>
+                <span>Clear Holiday (Revert to Working)</span>
+              </button>
+            </div>
+
+            <!-- Quick Inline Mark Day as Holiday Bar -->
+            <div class="bg-white rounded-2xl border border-violet-200/80 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold text-violet-800">
+                  <i data-lucide="party-popper" class="w-4 h-4 text-violet-600"></i>
+                  Mark Day as Holiday:
+                </span>
+                <button type="button" onclick="setDailyHolidayPreset('Eid Holiday')" class="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Eid Holiday</button>
+                <button type="button" onclick="setDailyHolidayPreset('Puja Holiday')" class="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Puja Holiday</button>
+                <button type="button" onclick="setDailyHolidayPreset('Govt Holiday')" class="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Govt Holiday</button>
+              </div>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input id="daily-holiday-name" type="text" placeholder="Occasion (e.g., Eid-ul-Fitr, Durga Puja)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-violet-500 focus:bg-white sm:w-56" />
+                <button onclick="applyDailyHolidayToAll()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-xs transition-colors">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span id="btn-apply-holiday-all">Apply Full Duty (+10h) to All Staff</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Daily Summary Strip -->
+            <div id="daily-summary-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+            <!-- Daily Quick Entry Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse whitespace-nowrap">
+                  <thead>
+                    <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th class="py-3.5 px-4">Employee</th>
+                      <th class="py-3.5 px-2.5">Day Type</th>
+                      <th class="py-3.5 px-2.5">Check-In</th>
+                      <th class="py-3.5 px-2.5">Break Out</th>
+                      <th class="py-3.5 px-2.5">Break In</th>
+                      <th class="py-3.5 px-2.5">Check-Out</th>
+                      <th class="py-3.5 px-2.5">Live Calc</th>
+                      <th class="py-3.5 px-3">HR Note</th>
+                      <th class="py-3.5 px-4 text-right">Save</th>
+                    </tr>
+                  </thead>
+                  <tbody id="daily-entry-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: HR POLICY & HOLIDAYS ==================== -->
+        <section id="view-policy" class="hidden space-y-6">
+          <!-- 6 Visual Policy Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+                <i data-lucide="sunrise" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-slate-900">Office Start &amp; Humanity Grace</h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Standard office starts at <strong>10:00 AM</strong>. For humanity consideration, a <strong>15-minute grace period</strong> is allowed until <strong>10:15 AM</strong> (Grace). Check-in after 10:15 AM is flagged <strong>LATE</strong>.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+                <i data-lucide="coffee" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-slate-900">Midday Rest &amp; 2h Break Rule</h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Midday rest is <strong>1 hour</strong>, and staff may take up to <strong>2 hours continuously</strong> (2:00 PM – 4:00 PM). Standard 2h break is deducted from the 12h span, leaving a <strong>10:00h</strong> daily duty target.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-slate-900">Extra Break &amp; Loss Time (-)</h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Taking <strong>more than 2 hours</strong> of break adds excess minutes to <strong>Loss Time (-)</strong>. Absent days incur <strong>10:00h</strong> loss time.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+                <i data-lucide="moon-star" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-slate-900">10:00 PM Out &amp; Overtime (+)</h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Standard out time is <strong>10:00 PM</strong>. Duty performed past 10:00 PM (net work hours above 10:00h) counts as <strong>Overtime (+)</strong>.
+              </p>
+            </div>
+
+            <div class="bg-teal-50/70 rounded-2xl border border-teal-200 p-5 shadow-xs">
+              <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center mb-3">
+                <i data-lucide="calendar-heart" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-teal-950">Friday Paid Off (+10h Auto)</h3>
+              <p class="text-xs text-teal-800 mt-1.5 leading-relaxed">
+                Every Friday is a weekly off. All employees <strong>automatically receive 10:00h paid duty time</strong> with 00:00 overtime and 00:00 loss time.
+              </p>
+            </div>
+
+            <div class="bg-violet-50/70 rounded-2xl border border-violet-200 p-5 shadow-xs">
+              <div class="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center mb-3">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-violet-950">Festival / Public Holiday (+10h Full)</h3>
+              <p class="text-xs text-violet-800 mt-1.5 leading-relaxed">
+                For <strong>Eid, Puja, or Govt Holidays</strong>, HR can mark any day or range. Every selected holiday <strong>automatically counts as full 10:00h duty</strong> with 00:00 loss time.
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive Policy Configuration Form -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+            <div class="pb-5 border-b border-slate-200">
+              <h2 class="text-base font-bold text-slate-900">Dynamic Policy Engine Settings</h2>
+              <p class="text-xs text-slate-500">Adjusting these parameters immediately recalculates all employees' attendance records.</p>
+            </div>
+
+            <form id="policy-form" onsubmit="savePolicySettings(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Office Start Time</label>
+                <input id="pol-start" type="time" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Grace Period (Minutes)</label>
+                <input id="pol-grace" type="number" min="0" max="60" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Max Break (Minutes)</label>
+                <input id="pol-break" type="number" min="0" max="240" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Office Out Time</label>
+                <input id="pol-out" type="time" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Daily Target Duty (Hrs)</label>
+                <input id="pol-target" type="number" min="1" max="16" step="0.5" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-teal-700 mb-1.5">Friday Paid Off (Hrs)</label>
+                <input id="pol-friday" type="number" min="0" max="16" step="0.5" required class="w-full px-3.5 py-2.5 rounded-xl border border-teal-200 bg-teal-50/60 text-sm font-semibold text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-violet-700 mb-1.5">Holiday Credit (Hrs)</label>
+                <input id="pol-holiday" type="number" min="0" max="16" step="0.5" required class="w-full px-3.5 py-2.5 rounded-xl border border-violet-200 bg-violet-50/60 text-sm font-semibold text-violet-900 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:bg-white" />
+              </div>
+              <div class="flex items-end">
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 transition-colors">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                  <span>Recalculate All</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Holiday Calendar Manager -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+            <div class="pb-4 border-b border-slate-200">
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-violet-600"></i>
+                <span>Holiday Calendar Manager (Eid / Puja / Public Holidays)</span>
+              </h2>
+              <p class="text-xs text-slate-500">Declare single-day or multi-day holidays for all staff. Each holiday automatically credits full duty hours.</p>
+            </div>
+
+            <form onsubmit="addHolidayFromManager(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-end bg-violet-50/50 border border-violet-100 rounded-xl p-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
+                <input id="hm-start-date" type="date" min="2026-08-01" max="2026-08-31" value="2026-08-15" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">End Date</label>
+                <input id="hm-end-date" type="date" min="2026-08-01" max="2026-08-31" value="2026-08-15" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Occasion Name</label>
+                <input id="hm-occasion" type="text" required placeholder="e.g., Eid-ul-Fitr, Durga Puja" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold shadow-xs transition-colors">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Declare Holiday</span>
+                </button>
+              </div>
+            </form>
+
+            <div id="holiday-calendar-list" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+          </div>
+
+          <!-- Data Management (Import / Export / Reset / Start Blank) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+            <div class="pb-4 border-b border-slate-200">
+              <h2 class="text-base font-bold text-slate-900">Data Management &amp; Excel Tools</h2>
+              <p class="text-xs text-slate-500">Import your old Excel duty sheets, export the full workbook, or start fresh with zero records.</p>
+            </div>
+            <div class="flex flex-wrap gap-3 pt-4">
+              <button onclick="openImportModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition-colors">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>Import Old Excel (.xlsx / .csv)</span>
+              </button>
+              <button onclick="downloadSampleExcel()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors">
+                <i data-lucide="file-down" class="w-4 h-4 text-emerald-600"></i>
+                <span>Download Sample Excel (.xlsx)</span>
+              </button>
+              <button onclick="exportFullWorkbook()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors">
+                <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i>
+                <span>Export Full Workbook (.xlsx)</span>
+              </button>
+              <button onclick="openConfirmModal('reset')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs sm:text-sm font-semibold transition-colors">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span>Reset Demo Data</span>
+              </button>
+              <button onclick="openConfirmModal('blank')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold transition-colors">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span>Start Blank (0 Records)</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMPORT EXCEL (.XLSX / .XLS / .CSV) ==================== -->
+  <div id="import-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-emerald-50/60 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Import Old Excel Duty Sheet (.xlsx / .xls / .csv)</h3>
+            <p class="text-xs text-slate-500">Auto-detects employee tabs, dates, check-in/out, lunch breaks, Fridays &amp; Holidays</p>
+          </div>
+        </div>
+        <button onclick="closeImportModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        <!-- Step 1: Dropzone -->
+        <div id="import-step-upload" class="space-y-4">
+          <div id="excel-dropzone"
+               ondragover="event.preventDefault(); this.classList.add('border-emerald-500','bg-emerald-50/60')"
+               ondragleave="this.classList.remove('border-emerald-500','bg-emerald-50/60')"
+               ondrop="handleExcelDrop(event)"
+               onclick="document.getElementById('excel-file-input').click()"
+               class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-8 text-center cursor-pointer transition-all bg-slate-50/70">
+            <input id="excel-file-input" type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileSelect(event)" class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+            </div>
+            <div class="text-sm font-bold text-slate-800">Drop your Excel file here, or click to browse</div>
+            <div class="text-xs text-slate-500 mt-1">Supports multi-sheet <code>.xlsx</code>, <code>.xls</code>, and <code>.csv</code> duty sheets (e.g., DUTY SHEET AUGAST 2026.xlsx)</div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <div class="text-xs text-slate-600">
+              <strong class="text-slate-800">Need a template?</strong> Download a ready-to-use multi-sheet Excel template matching our HR format.
+            </div>
+            <button type="button" onclick="downloadSampleExcel()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-emerald-700">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+              <span>Download Sample .xlsx</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Preview Parsed Sheets -->
+        <div id="import-step-preview" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <div id="import-filename-label" class="text-sm font-bold text-slate-900">Parsed Workbook</div>
+              <div id="import-summary-label" class="text-xs text-slate-500">Select which employee tabs to import</div>
+            </div>
+            <button type="button" onclick="resetImportModalToUpload()" class="text-xs font-semibold text-indigo-600 hover:underline">Choose Another File</button>
+          </div>
+
+          <!-- Detected Sheets List -->
+          <div id="import-sheets-list" class="space-y-3 max-h-72 overflow-y-auto pr-1"></div>
+
+          <!-- Import Options -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-slate-700">Import Mode</div>
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input type="radio" name="import-mode" value="replace" checked class="text-emerald-600 focus:ring-emerald-500" />
+                <span><strong>Replace</strong> Existing Staff Data</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input type="radio" name="import-mode" value="merge" class="text-emerald-600 focus:ring-emerald-500" />
+                <span><strong>Merge / Add</strong> to Existing Staff</span>
+              </label>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-slate-700">Privacy / Demo Option</div>
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input id="import-anonymize" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                <span>Anonymize names to Demo names (Korim, Rohim...)</span>
+              </label>
+              <p class="text-[11px] text-slate-400">Keep unchecked to preserve real employee names from Excel.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2.5 shrink-0">
+        <button type="button" onclick="closeImportModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-100">Cancel</button>
+        <button type="button" id="btn-confirm-import" onclick="commitExcelImport()" disabled class="hidden inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-sm font-semibold text-white shadow-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>Confirm &amp; Import Now</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT ATTENDANCE ==================== -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="edit-modal-title" class="text-base font-bold text-slate-900">Edit Attendance</h3>
+          <p id="edit-modal-subtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="edit-attendance-form" onsubmit="saveAttendanceEdit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="edit-emp-id" />
+        <input type="hidden" id="edit-date-key" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Day Type</label>
+          <select id="edit-type" onchange="toggleEditTimeFields(); updateEditLivePreview();" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="WORKING">Working Day</option>
+            <option value="HOLIDAY">Holiday (Eid / Puja — Full Duty)</option>
+            <option value="FRIDAY">Friday Paid Off (+10h Auto)</option>
+            <option value="ABSENT">Absent (00:00 Work / 10:00 Loss)</option>
+          </select>
+        </div>
+
+        <div id="edit-holiday-presets" class="hidden bg-violet-50 border border-violet-200 rounded-xl p-3 space-y-2">
+          <div class="text-[11px] font-bold text-violet-800 uppercase tracking-wider">Quick Holiday Occasion</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="document.getElementById('edit-note').value='Eid Holiday'" class="px-2.5 py-1 rounded-lg bg-white hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Eid Holiday</button>
+            <button type="button" onclick="document.getElementById('edit-note').value='Durga Puja'" class="px-2.5 py-1 rounded-lg bg-white hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Durga Puja</button>
+            <button type="button" onclick="document.getElementById('edit-note').value='Govt Holiday'" class="px-2.5 py-1 rounded-lg bg-white hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Govt Holiday</button>
+          </div>
+        </div>
+
+        <div id="edit-time-fields" class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Check-In</label>
+            <input id="edit-checkin" type="time" oninput="updateEditLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Check-Out</label>
+            <input id="edit-checkout" type="time" oninput="updateEditLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Break Out</label>
+            <input id="edit-breakout" type="time" oninput="updateEditLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Break In</label>
+            <input id="edit-breakin" type="time" oninput="updateEditLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">HR Note</label>
+          <input id="edit-note" type="text" placeholder="Optional note..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div id="edit-live-preview" class="grid grid-cols-4 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center"></div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white shadow-sm">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD EMPLOYEE ==================== -->
+  <div id="add-emp-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Add New Employee</h3>
+          <p class="text-xs text-slate-500">Auto-generates August 2026 sheet with Paid Fridays &amp; Holidays</p>
+        </div>
+        <button onclick="closeAddEmployeeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="addNewEmployee(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+          <input id="new-emp-name" type="text" required placeholder="e.g., Kamal Uddin" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Employee ID (Optional)</label>
+            <input id="new-emp-id" type="text" placeholder="Auto (e.g., EMP-007)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Role / Designation</label>
+            <input id="new-emp-role" type="text" required placeholder="e.g., Sales Executive" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeAddEmployeeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white shadow-sm">Create Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DECLARE HOLIDAY (EID / PUJA) ==================== -->
+  <div id="holiday-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-violet-50/60">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-violet-600 text-white flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Declare Holiday (Eid / Puja)</h3>
+            <p class="text-xs text-slate-500">Auto-credits full duty hours with 0 loss time</p>
+          </div>
+        </div>
+        <button onclick="closeHolidayModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="submitHolidayModal(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
+            <input id="modal-hol-start" type="date" min="2026-08-01" max="2026-08-31" value="2026-08-15" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">End Date</label>
+            <input id="modal-hol-end" type="date" min="2026-08-01" max="2026-08-31" value="2026-08-15" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quick Presets</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="document.getElementById('modal-hol-name').value='Eid Holiday'" class="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Eid Holiday</button>
+            <button type="button" onclick="document.getElementById('modal-hol-name').value='Puja Holiday'" class="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Puja Holiday</button>
+            <button type="button" onclick="document.getElementById('modal-hol-name').value='Govt Holiday'" class="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Govt Holiday</button>
+            <button type="button" onclick="document.getElementById('modal-hol-name').value='Company Holiday'" class="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200">Company Holiday</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Holiday Occasion Name</label>
+          <input id="modal-hol-name" type="text" required placeholder="e.g., Eid-ul-Fitr, Durga Puja, National Day" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Apply To</label>
+          <select id="modal-hol-scope" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-violet-500">
+            <option value="ALL">All Employees</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeHolidayModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-sm font-semibold text-white shadow-sm">Apply Full Duty Holiday</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GENERIC CONFIRMATION ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
+        <p id="confirm-modal-desc" class="text-xs text-slate-500 mt-1"></p>
+      </div>
+      <div class="flex items-center justify-center gap-2.5 pt-1">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="confirm-modal-btn" onclick="executeConfirmAction()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-xl border border-slate-700">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Saved successfully</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'dutypulse_hr_crm_aug2026_v2';
+    const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const FRIDAY_DAYS = new Set([7, 14, 21, 28]); // Fridays in August 2026
+    const DEMO_MASK_NAMES = ['Korim Ahmed', 'Rohim Uddin', 'Salam Mia', 'Barkat Hossain', 'Rafiqul Islam', 'Jabbar Ali', 'Kamal Uddin', 'Jamal Mia', 'Sohel Rana', 'Tariqul Islam'];
+    const AVATAR_COLORS = ['bg-indigo-600', 'bg-amber-600', 'bg-rose-600', 'bg-emerald-600', 'bg-sky-600', 'bg-violet-600'];
+
+    const DEFAULT_POLICY = {
+      startTime: '10:00',
+      graceMinutes: 15,
+      standardBreakMins: 120,
+      outTime: '22:00',
+      dailyTargetHours: 10,
+      fridayCreditHours: 10,
+      holidayCreditHours: 10
+    };
+
+    let appState = {
+      policy: { ...DEFAULT_POLICY },
+      employees: [],
+      use12Hour: true,
+      activeView: 'dashboard',
+      manualSubTab: 'one-by-one',
+      selectedEmpId: 'EMP-001',
+      sheetFilter: 'ALL',
+      selectedDailyDate: '2026-08-12',
+      oboType: 'WORKING',
+      recentEntries: []
+    };
+
+    let parsedImportSheets = [];
+    let pendingConfirmAction = null;
+    let otLossChart = null;
+    let breakdownChart = null;
+    let toastTimer = null;
+
+    // =========================================================================
+    // 2. TIME & CALCULATION UTILITIES
+    // =========================================================================
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function timeToMins(t) {
+      if (!t || !String(t).includes(':')) return null;
+      const parts = String(t).trim().split(':');
+      const h = Number(parts[0]), m = Number(parts[1]);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function minsToHHMM(totalMins) {
+      const sign = totalMins < 0 ? '-' : '';
+      const abs = Math.abs(Math.round(totalMins));
+      const h = Math.floor(abs / 60);
+      const m = abs % 60;
+      return `${sign}${pad2(h)}:${pad2(m)}`;
+    }
+
+    function minsToHoursDecimal(totalMins) {
+      return Number((totalMins / 60).toFixed(2));
+    }
+
+    function formatTimeDisplay(t) {
+      if (!t) return '—';
+      if (!appState.use12Hour) return t;
+      const [hStr, mStr] = t.split(':');
+      let h = Number(hStr);
+      if (isNaN(h)) return t;
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12;
+      if (h === 0) h = 12;
+      return `${pad2(h)}:${mStr} ${ampm}`;
+    }
+
+    function getAugustDayName(dayNum) {
+      const d = new Date(2026, 7, dayNum);
+      return DAYS_OF_WEEK[d.getDay()];
+    }
+
+    function getDayNameFromISO(isoDate) {
+      const parts = isoDate.split('-').map(Number);
+      if (parts.length !== 3) return '';
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return DAYS_OF_WEEK[d.getDay()] || '';
+    }
+
+    // Core HR Policy Engine
+    function calculateDayMetrics(rec, policy) {
+      const targetMins = Math.round(policy.dailyTargetHours * 60);
+      const fridayMins = Math.round((policy.fridayCreditHours ?? 10) * 60);
+      const holidayMins = Math.round((policy.holidayCreditHours ?? 10) * 60);
+      const startMins = timeToMins(policy.startTime);
+      const graceLimit = startMins + Number(policy.graceMinutes);
+      const stdBreak = Number(policy.standardBreakMins);
+
+      if (rec.type === 'FRIDAY') {
+        return { workMins: fridayMins, overtimeMins: 0, lossMins: 0, breakMins: 0, isLate: false, lateMins: 0, isGrace: false, isExtraBreak: false, extraBreakMins: 0, status: 'FRIDAY' };
+      }
+      if (rec.type === 'HOLIDAY') {
+        return { workMins: holidayMins, overtimeMins: 0, lossMins: 0, breakMins: 0, isLate: false, lateMins: 0, isGrace: false, isExtraBreak: false, extraBreakMins: 0, status: 'HOLIDAY' };
+      }
+      if (rec.type === 'ABSENT') {
+        return { workMins: 0, overtimeMins: 0, lossMins: targetMins, breakMins: 0, isLate: false, lateMins: 0, isGrace: false, isExtraBreak: false, extraBreakMins: 0, status: 'ABSENT' };
+      }
+
+      const inM = timeToMins(rec.checkIn);
+      const outM = timeToMins(rec.checkOut);
+      const bOutM = timeToMins(rec.breakOut);
+      const bInM = timeToMins(rec.breakIn);
+
+      let breakMins = 0;
+      if (bOutM !== null && bInM !== null && bInM > bOutM) {
+        breakMins = bInM - bOutM;
+      }
+
+      const isExtraBreak = breakMins > stdBreak;
+      const extraBreakMins = isExtraBreak ? (breakMins - stdBreak) : 0;
+
+      let isLate = false, lateMins = 0, isGrace = false;
+      if (inM !== null) {
+        if (inM > graceLimit) {
+          isLate = true;
+          lateMins = inM - startMins;
+        } else if (inM > startMins && inM <= graceLimit) {
+          isGrace = true;
+        }
+      }
+
+      let workMins = 0;
+      if (inM !== null && outM !== null && outM > inM) {
+        workMins = Math.max(0, (outM - inM) - breakMins);
+      }
+
+      let overtimeMins = 0, lossMins = 0;
+      if (workMins > targetMins) overtimeMins = workMins - targetMins;
+      else if (workMins < targetMins) lossMins = targetMins - workMins;
+
+      let status = 'ON_TIME';
+      if (isLate) status = 'LATE';
+      else if (isGrace) status = 'GRACE';
+
+      return { workMins, overtimeMins, lossMins, breakMins, isLate, lateMins, isGrace, isExtraBreak, extraBreakMins, status };
+    }
+
+    function calculateEmployeeSummary(emp, policy) {
+      let presentDays = 0, absentDays = 0, fridayDays = 0, holidayDays = 0;
+      let lateCount = 0, graceCount = 0, onTimeCount = 0, extraBreakDays = 0;
+      let totalWorkMins = 0, totalOTMins = 0, totalLossMins = 0;
+
+      emp.records.forEach(rec => {
+        const m = calculateDayMetrics(rec, policy);
+        totalWorkMins += m.workMins;
+        totalOTMins += m.overtimeMins;
+        totalLossMins += m.lossMins;
+
+        if (rec.type === 'FRIDAY') fridayDays++;
+        else if (rec.type === 'HOLIDAY') holidayDays++;
+        else if (rec.type === 'ABSENT') absentDays++;
+        else {
+          presentDays++;
+          if (m.isLate) lateCount++;
+          else if (m.isGrace) graceCount++;
+          else onTimeCount++;
+          if (m.isExtraBreak) extraBreakDays++;
+        }
+      });
+
+      return {
+        presentDays, absentDays, fridayDays, holidayDays,
+        lateCount, graceCount, onTimeCount, extraBreakDays,
+        totalWorkMins, totalOTMins, totalLossMins,
+        netBalanceMins: totalOTMins - totalLossMins
+      };
+    }
+
+    // =========================================================================
+    // 3. DEMO DATA GENERATOR (AUGUST 2026)
+    // =========================================================================
+    function buildMonthRecords(overrides = {}, applyExistingHolidays = false) {
+      // Collect existing holidays if adding a new employee
+      const existingHolidayMap = new Map();
+      if (applyExistingHolidays && appState.employees.length > 0) {
+        appState.employees[0].records.forEach(r => {
+          if (r.type === 'HOLIDAY') existingHolidayMap.set(r.dayNum, r.note || 'Public Holiday');
+        });
+      }
+
+      const records = [];
+      for (let day = 1; day <= 31; day++) {
+        const dateKey = `2026-08-${pad2(day)}`;
+        const dayName = getAugustDayName(day);
+        if (FRIDAY_DAYS.has(day)) {
+          records.push({ date: dateKey, dayNum: day, dayName, type: 'FRIDAY', checkIn: '', breakOut: '', breakIn: '', checkOut: '', note: 'Weekly Paid Off' });
+          continue;
+        }
+        if (existingHolidayMap.has(day)) {
+          records.push({ date: dateKey, dayNum: day, dayName, type: 'HOLIDAY', checkIn: '', breakOut: '', breakIn: '', checkOut: '', note: existingHolidayMap.get(day) });
+          continue;
+        }
+        if (!applyExistingHolidays && day === 15 && !overrides[day]) {
+          records.push({ date: dateKey, dayNum: day, dayName, type: 'HOLIDAY', checkIn: '', breakOut: '', breakIn: '', checkOut: '', note: 'National Holiday' });
+          continue;
+        }
+        const base = { date: dateKey, dayNum: day, dayName, type: 'WORKING', checkIn: '10:00', breakOut: '14:00', breakIn: '16:00', checkOut: '22:00', note: '' };
+        if (overrides[day]) Object.assign(base, overrides[day]);
+        records.push(base);
+      }
+      return records;
+    }
+
+    function generateDemoEmployees() {
+      const korimOverrides = {
+        1: { checkIn: '10:02', checkOut: '22:30', note: 'Month Opening' },
+        4: { checkIn: '10:08', checkOut: '22:45', note: 'Client Follow-up' },
+        9: { checkIn: '10:04', checkOut: '23:00', note: 'Urgent Delivery' },
+        11: { checkIn: '10:10', checkOut: '21:40', note: 'Left early' },
+        18: { checkIn: '10:01', checkOut: '22:50', note: 'Report Prep' },
+        23: { checkIn: '10:06', checkOut: '22:40' },
+        27: { checkIn: '10:02', checkOut: '22:30' }
+      };
+      const rohimOverrides = {
+        2: { checkIn: '10:06', breakOut: '14:28', breakIn: '16:40', checkOut: '22:00', note: 'Extended lunch' },
+        3: { type: 'ABSENT', checkIn: '', breakOut: '', breakIn: '', checkOut: '', note: 'Sick Leave' },
+        5: { checkIn: '10:09', breakOut: '15:05', breakIn: '17:30', checkOut: '22:15' },
+        10: { checkIn: '10:02', checkOut: '23:10', note: 'Campaign Launch' },
+        12: { checkIn: '10:17', breakOut: '14:15', breakIn: '16:45', checkOut: '22:00', note: 'Traffic Jam' },
+        17: { checkIn: '10:00', checkOut: '23:00', note: 'Event Setup' },
+        29: { checkIn: '10:17', breakOut: '13:00', breakIn: '18:30', checkOut: '22:00', note: 'Late - Rain' }
+      };
+      const salamOverrides = {
+        1: { type: 'ABSENT', checkIn: '', breakOut: '', breakIn: '', checkOut: '', note: 'Personal Emergency' },
+        3: { checkIn: '10:28', checkOut: '22:00', note: 'Late Arrival' },
+        6: { checkIn: '10:05', breakOut: '12:08', breakIn: '18:43', checkOut: '22:00', note: 'Long Midday Break' },
+        11: { checkIn: '10:27', breakOut: '14:00', breakIn: '16:15', checkOut: '22:00', note: 'Bus Delay' },
+        18: { checkIn: '10:04', breakOut: '15:30', breakIn: '19:42', checkOut: '22:00', note: 'Hospital Visit' },
+        22: { type: 'ABSENT', checkIn: '', breakOut: '', breakIn: '', checkOut: '', note: 'Absent' },
+        25: { checkIn: '10:31', breakOut: '14:10', breakIn: '16:30', checkOut: '22:00', note: 'Late + Long Break' }
+      };
+      const barkatOverrides = {
+        2: { checkIn: '10:00', checkOut: '23:15', note: 'Server Support' },
+        4: { checkIn: '10:02', checkOut: '23:00' },
+        9: { checkIn: '10:04', breakOut: '', breakIn: '', checkOut: '15:00', note: 'Approved Half Day' },
+        11: { checkIn: '10:01', checkOut: '23:30', note: 'Night Maintenance' },
+        16: { checkIn: '10:00', checkOut: '23:40', note: 'Priority Patch' },
+        18: { type: 'ABSENT', checkIn: '', breakOut: '', breakIn: '', checkOut: '', note: 'Medical Leave' },
+        23: { checkIn: '10:00', checkOut: '23:59', note: 'Emergency Support' },
+        30: { checkIn: '10:00', checkOut: '23:20' }
+      };
+      const rafiqulOverrides = {
+        2: { checkIn: '10:02', checkOut: '22:45', note: 'Design Delivery' },
+        4: { checkIn: '16:41', breakOut: '', breakIn: '', checkOut: '22:00', note: 'Late Shift' },
+        6: { checkIn: '10:01', breakOut: '', breakIn: '', checkOut: '12:58', note: 'Short Day' },
+        11: { checkIn: '10:23', checkOut: '22:00', note: 'Late Arrival' },
+        19: { checkIn: '10:04', checkOut: '23:00', note: 'Video Render OT' },
+        26: { type: 'ABSENT', checkIn: '', breakOut: '', breakIn: '', checkOut: '', note: 'Casual Leave' }
+      };
+      const jabbarOverrides = {
+        3: { checkIn: '10:00', checkOut: '22:35', note: 'Coordination OT' },
+        8: { checkIn: '10:00', checkOut: '22:40' },
+        12: { checkIn: '10:05', checkOut: '22:00' },
+        24: { checkIn: '10:00', checkOut: '22:50', note: 'Inventory Sync' },
+        31: { checkIn: '10:00', checkOut: '22:40' }
+      };
+
+      return [
+        { id: 'EMP-001', name: 'Korim Ahmed',    role: 'Senior Executive',   avatarColor: 'bg-indigo-600',  records: buildMonthRecords(korimOverrides) },
+        { id: 'EMP-002', name: 'Rohim Uddin',    role: 'Marketing Officer',  avatarColor: 'bg-amber-600',   records: buildMonthRecords(rohimOverrides) },
+        { id: 'EMP-003', name: 'Salam Mia',      role: 'Operations Lead',    avatarColor: 'bg-rose-600',    records: buildMonthRecords(salamOverrides) },
+        { id: 'EMP-004', name: 'Barkat Hossain', role: 'Support Specialist', avatarColor: 'bg-emerald-600', records: buildMonthRecords(barkatOverrides) },
+        { id: 'EMP-005', name: 'Rafiqul Islam',  role: 'Digital Executive',  avatarColor: 'bg-sky-600',     records: buildMonthRecords(rafiqulOverrides) },
+        { id: 'EMP-006', name: 'Jabbar Ali',     role: 'Junior Coordinator', avatarColor: 'bg-violet-600',  records: buildMonthRecords(jabbarOverrides) }
+      ];
+    }
+
+    // =========================================================================
+    // 4. PERSISTENCE
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.employees)) {
+            appState.policy = { ...DEFAULT_POLICY, ...(parsed.policy || {}) };
+            appState.employees = parsed.employees;
+            appState.use12Hour = parsed.use12Hour !== undefined ? parsed.use12Hour : true;
+            if (appState.employees.length > 0) appState.selectedEmpId = appState.employees[0].id;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+      appState.policy = { ...DEFAULT_POLICY };
+      appState.employees = generateDemoEmployees();
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          policy: appState.policy,
+          employees: appState.employees,
+          use12Hour: appState.use12Hour
+        }));
+      } catch (e) {
+        console.error('Failed to persist state:', e);
+      }
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION & UI HELPERS
+    // =========================================================================
+    function toggleMobileSidebar(show) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !show);
+      document.getElementById('mobile-overlay').classList.toggle('hidden', !show);
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.className = `fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl text-white text-sm font-medium shadow-xl border ${isError ? 'bg-rose-700 border-rose-500' : 'bg-slate-900 border-slate-700'}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 3200);
+    }
+
+    function toggleTimeFormat() {
+      appState.use12Hour = !appState.use12Hour;
+      document.getElementById('time-format-label').textContent = appState.use12Hour ? '12h' : '24h';
+      saveState();
+      renderAll();
+    }
+
+    function switchView(view) {
+      appState.activeView = view;
+      const views = ['dashboard', 'sheets', 'daily', 'policy'];
+      const titles = {
+        dashboard: ['HR Dashboard', 'Monthly attendance overview & payroll hour balance'],
+        sheets: ['Employee Duty Sheets', 'Detailed daily attendance log with live break, late & overtime calculations'],
+        daily: ['Manual Entry', 'One-by-one fast entry form & daily all-staff register'],
+        policy: ['HR Policy & Holidays', 'Configure office rules, manage holidays & import/export Excel']
+      };
+
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+        const btn = document.getElementById(`nav-${v}`);
+        btn.className = v === view
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 transition-colors'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors';
+      });
+
+      document.getElementById('page-title').textContent = titles[view][0];
+      document.getElementById('page-subtitle').textContent = titles[view][1];
+      toggleMobileSidebar(false);
+      renderAll();
+    }
+
+    function updateSidebarPolicySummary() {
+      const p = appState.policy;
+      const graceMins = timeToMins(p.startTime) + Number(p.graceMinutes);
+      const graceTimeStr = `${pad2(Math.floor(graceMins / 60))}:${pad2(graceMins % 60)}`;
+      document.getElementById('sb-rule-in').textContent = formatTimeDisplay(p.startTime);
+      document.getElementById('sb-rule-grace').textContent = formatTimeDisplay(graceTimeStr);
+      document.getElementById('sb-rule-break').textContent = `${Math.floor(p.standardBreakMins / 60)}h ${pad2(p.standardBreakMins % 60)}m`;
+      document.getElementById('sb-rule-out').textContent = formatTimeDisplay(p.outTime);
+      document.getElementById('sb-rule-friday').textContent = `+${p.fridayCreditHours ?? 10}h Auto`;
+      document.getElementById('sb-rule-holiday').textContent = `+${p.holidayCreditHours ?? 10}h Full`;
+    }
+
+    function getInitials(name) {
+      return String(name || 'NA').split(' ').filter(Boolean).map(w => w[0]).join('').substring(0, 2).toUpperCase();
+    }
+
+    // =========================================================================
+    // 6. VIEW 1: HR DASHBOARD RENDERER
+    // =========================================================================
+    function renderDashboard() {
+      const p = appState.policy;
+      const friHrs = p.fridayCreditHours ?? 10;
+      const holHrs = p.holidayCreditHours ?? 10;
+      let totalStaff = appState.employees.length;
+      let totalPresent = 0, totalWorkingSlots = 0, totalLates = 0, totalWorkAll = 0, totalOT = 0, totalLoss = 0;
+      let aggOnTime = 0, aggGrace = 0, aggLate = 0, aggAbsent = 0, aggFriday = 0, aggHoliday = 0;
+
+      const summaries = appState.employees.map(emp => {
+        const s = calculateEmployeeSummary(emp, p);
+        totalPresent += s.presentDays;
+        totalWorkingSlots += (s.presentDays + s.absentDays);
+        totalLates += s.lateCount;
+        totalWorkAll += s.totalWorkMins;
+        totalOT += s.totalOTMins;
+        totalLoss += s.totalLossMins;
+        aggOnTime += s.onTimeCount; aggGrace += s.graceCount; aggLate += s.lateCount;
+        aggAbsent += s.absentDays; aggFriday += s.fridayDays; aggHoliday += s.holidayDays;
+        return { emp, s };
+      });
+
+      document.getElementById('dashboard-kpis').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Total Staff</span><div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div></div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-2">${totalStaff}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${totalPresent}/${totalWorkingSlots} working days present</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Total Duty Hours</span><div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i data-lucide="clock-check" class="w-4 h-4"></i></div></div>
+          <div class="text-2xl font-extrabold text-slate-900 font-mono mt-2">${minsToHHMM(totalWorkAll)}</div>
+          <div class="text-[11px] text-teal-700 font-medium mt-0.5">Incl. ${aggFriday} Fri &amp; ${aggHoliday} Holidays</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Total Overtime (+)</span><div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></div></div>
+          <div class="text-2xl font-extrabold text-emerald-600 font-mono mt-2">+${minsToHHMM(totalOT)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Net hours above ${p.dailyTargetHours}:00/day</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Total Loss Time (-)</span><div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="trending-down" class="w-4 h-4"></i></div></div>
+          <div class="text-2xl font-extrabold text-amber-600 font-mono mt-2">-${minsToHHMM(totalLoss)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Short days, absents &amp; extra breaks</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Total Late (&gt;10:15)</span><div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="clock-alert" class="w-4 h-4"></i></div></div>
+          <div class="text-2xl font-extrabold text-rose-600 mt-2">${totalLates}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${aggGrace} grace entries &bull; ${aggAbsent} absents</div>
+        </div>
+      `;
+
+      const tbody = document.getElementById('dashboard-summary-tbody');
+      if (summaries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-12 text-center text-slate-400 text-sm">No employees yet. Click <strong>Import Excel (.xlsx)</strong> or <strong>+ Add Employee</strong> to get started.</td></tr>`;
+      } else {
+        tbody.innerHTML = summaries.map(({ emp, s }) => {
+          const netClass = s.netBalanceMins >= 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200';
+          const netPrefix = s.netBalanceMins > 0 ? '+' : '';
+          return `
+            <tr class="hover:bg-slate-50/90 transition-colors">
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl ${emp.avatarColor || 'bg-indigo-600'} text-white font-bold text-xs flex items-center justify-center shrink-0">${getInitials(emp.name)}</div>
+                  <div>
+                    <div class="font-semibold text-slate-900">${emp.name}</div>
+                    <div class="text-xs text-slate-500">${emp.id} &bull; ${emp.role}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3.5 px-3 text-center font-semibold text-slate-700">${s.presentDays}</td>
+              <td class="py-3.5 px-3 text-center"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">${s.fridayDays}d / ${s.fridayDays * friHrs}h</span></td>
+              <td class="py-3.5 px-3 text-center">${s.holidayDays > 0 ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200">${s.holidayDays}d / ${s.holidayDays * holHrs}h</span>` : `<span class="text-slate-400">0</span>`}</td>
+              <td class="py-3.5 px-3 text-center">${s.absentDays > 0 ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">${s.absentDays}</span>` : `<span class="text-slate-400">0</span>`}</td>
+              <td class="py-3.5 px-3 text-center">${s.lateCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">${s.lateCount}</span>` : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">0</span>`}</td>
+              <td class="py-3.5 px-3 text-right font-mono font-semibold text-slate-800">${minsToHHMM(s.totalWorkMins)}</td>
+              <td class="py-3.5 px-3 text-right font-mono font-semibold text-emerald-600">+${minsToHHMM(s.totalOTMins)}</td>
+              <td class="py-3.5 px-3 text-right font-mono font-semibold text-rose-600">-${minsToHHMM(s.totalLossMins)}</td>
+              <td class="py-3.5 px-3 text-right"><span class="inline-block font-mono text-xs font-bold px-2.5 py-1 rounded-lg border ${netClass}">${netPrefix}${minsToHHMM(s.netBalanceMins)}</span></td>
+              <td class="py-3.5 px-4 text-right no-print">
+                <button onclick="openEmployeeSheet('${emp.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">
+                  <span>View Sheet</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderDashboardCharts(summaries, { aggOnTime, aggGrace, aggLate, aggAbsent, aggFriday, aggHoliday });
+    }
+
+    function renderDashboardCharts(summaries, breakdown) {
+      const ctxBar = document.getElementById('chart-ot-loss');
+      const ctxDonut = document.getElementById('chart-breakdown');
+      if (!ctxBar || !ctxDonut) return;
+      if (otLossChart) otLossChart.destroy();
+      if (breakdownChart) breakdownChart.destroy();
+
+      otLossChart = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels: summaries.map(x => x.emp.name.split(' ')[0]),
+          datasets: [
+            { label: 'Overtime (+ hrs)', data: summaries.map(x => minsToHoursDecimal(x.s.totalOTMins)), backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 28 },
+            { label: 'Loss Time (- hrs)', data: summaries.map(x => minsToHoursDecimal(x.s.totalLossMins)), backgroundColor: '#f43f5e', borderRadius: 6, maxBarThickness: 28 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 12 } } } },
+          scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' }, title: { display: true, text: 'Hours' } }, x: { grid: { display: false } } }
+        }
+      });
+
+      breakdownChart = new Chart(ctxDonut, {
+        type: 'doughnut',
+        data: {
+          labels: ['On-Time', 'Grace (≤10:15)', 'Late (>10:15)', 'Absent', 'Friday Off', 'Paid Holiday'],
+          datasets: [{
+            data: [breakdown.aggOnTime, breakdown.aggGrace, breakdown.aggLate, breakdown.aggAbsent, breakdown.aggFriday, breakdown.aggHoliday],
+            backgroundColor: ['#10b981', '#6366f1', '#ef4444', '#f59e0b', '#14b8a6', '#8b5cf6'],
+            borderWidth: 2, borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '64%',
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14, font: { family: 'Inter', size: 11 } } } }
+        }
+      });
+    }
+
+    function openEmployeeSheet(empId) {
+      appState.selectedEmpId = empId;
+      appState.sheetFilter = 'ALL';
+      switchView('sheets');
+    }
+
+    // =========================================================================
+    // 7. VIEW 2: EMPLOYEE DUTY SHEETS RENDERER
+    // =========================================================================
+    function renderDutySheetsView() {
+      const pillsEl = document.getElementById('employee-selector-pills');
+      if (appState.employees.length === 0) {
+        pillsEl.innerHTML = `<span class="text-xs text-slate-400">No employees found. Add an employee or import an Excel sheet.</span>`;
+        document.getElementById('sheet-employee-kpis').innerHTML = '';
+        document.getElementById('duty-sheet-tbody').innerHTML = `<tr><td colspan="13" class="py-10 text-center text-slate-400 text-sm">No employee selected.</td></tr>`;
+        return;
+      }
+
+      let emp = appState.employees.find(e => e.id === appState.selectedEmpId) || appState.employees[0];
+      appState.selectedEmpId = emp.id;
+
+      pillsEl.innerHTML = appState.employees.map(e => {
+        const active = e.id === appState.selectedEmpId;
+        return `
+          <button onclick="selectSheetEmployee('${e.id}')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
+            active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-600/20' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }">
+            <span class="w-5 h-5 rounded-full ${active ? 'bg-white/20 text-white' : (e.avatarColor || 'bg-indigo-600') + ' text-white'} text-[10px] flex items-center justify-center font-bold">${getInitials(e.name)}</span>
+            <span>${e.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      const s = calculateEmployeeSummary(emp, appState.policy);
+      const friHrs = appState.policy.fridayCreditHours ?? 10;
+      const holHrs = appState.policy.holidayCreditHours ?? 10;
+
+      document.getElementById('sheet-employee-kpis').innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-slate-500">Total Duty (incl. Offs)</div><div class="text-xl font-extrabold text-slate-900 font-mono mt-1">${minsToHHMM(s.totalWorkMins)}</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-teal-700">Paid Fridays</div><div class="text-xl font-extrabold text-teal-600 mt-1">${s.fridayDays}d <span class="text-xs font-mono text-slate-400">(${s.fridayDays * friHrs}h)</span></div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-violet-700">Paid Holidays</div><div class="text-xl font-extrabold text-violet-600 mt-1">${s.holidayDays}d <span class="text-xs font-mono text-slate-400">(${s.holidayDays * holHrs}h)</span></div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-slate-500">Overtime (+)</div><div class="text-xl font-extrabold text-emerald-600 font-mono mt-1">+${minsToHHMM(s.totalOTMins)}</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-slate-500">Loss Time (-)</div><div class="text-xl font-extrabold text-rose-600 font-mono mt-1">-${minsToHHMM(s.totalLossMins)}</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-slate-500">Late / Absent</div><div class="text-xl font-extrabold ${s.lateCount > 0 ? 'text-red-600' : 'text-emerald-600'} mt-1">${s.lateCount} <span class="text-xs font-medium text-slate-400">late</span> &bull; ${s.absentDays} <span class="text-xs font-medium text-slate-400">abs</span></div></div>
+      `;
+
+      const filters = [
+        { key: 'ALL', label: 'All Days' }, { key: 'ON_TIME', label: 'On-Time' }, { key: 'GRACE', label: 'Grace' },
+        { key: 'LATE', label: 'Late (>10:15)' }, { key: 'EXTRA_BREAK', label: 'Extra Break (>2h)' },
+        { key: 'OVERTIME', label: 'Overtime' }, { key: 'HOLIDAY', label: 'Holiday (Eid/Puja)' },
+        { key: 'FRIDAY', label: 'Friday Off' }, { key: 'ABSENT', label: 'Absent' }
+      ];
+      document.getElementById('sheet-filter-pills').innerHTML = filters.map(f => `
+        <button onclick="setSheetFilter('${f.key}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${appState.sheetFilter === f.key ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${f.label}</button>
+      `).join('');
+
+      document.getElementById('sheet-table-heading').textContent = `${emp.name} (${emp.id}) — Duty Sheet`;
+      renderDutySheetTable();
+    }
+
+    function selectSheetEmployee(empId) { appState.selectedEmpId = empId; renderDutySheetsView(); }
+    function setSheetFilter(filterKey) { appState.sheetFilter = filterKey; renderDutySheetsView(); }
+
+    function renderDutySheetTable() {
+      const emp = appState.employees.find(e => e.id === appState.selectedEmpId);
+      if (!emp) return;
+      const query = (document.getElementById('sheet-search-input')?.value || '').trim().toLowerCase();
+      const p = appState.policy;
+
+      const filtered = emp.records.filter(rec => {
+        const m = calculateDayMetrics(rec, p);
+        if (appState.sheetFilter === 'ON_TIME' && m.status !== 'ON_TIME') return false;
+        if (appState.sheetFilter === 'GRACE' && m.status !== 'GRACE') return false;
+        if (appState.sheetFilter === 'LATE' && !m.isLate) return false;
+        if (appState.sheetFilter === 'EXTRA_BREAK' && !m.isExtraBreak) return false;
+        if (appState.sheetFilter === 'OVERTIME' && m.overtimeMins <= 0) return false;
+        if (appState.sheetFilter === 'HOLIDAY' && rec.type !== 'HOLIDAY') return false;
+        if (appState.sheetFilter === 'ABSENT' && rec.type !== 'ABSENT') return false;
+        if (appState.sheetFilter === 'FRIDAY' && rec.type !== 'FRIDAY') return false;
+        if (query) {
+          const hay = `${rec.date} ${rec.dayName} ${rec.note || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('sheet-row-count').textContent = `${filtered.length} of ${emp.records.length} days`;
+      const tbody = document.getElementById('duty-sheet-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="13" class="py-10 text-center text-slate-400 text-sm">No matching attendance records found.</td></tr>`;
+        return;
+      }
+
+      const friHrs = p.fridayCreditHours ?? 10;
+      const holHrs = p.holidayCreditHours ?? 10;
+      tbody.innerHTML = filtered.map(rec => {
+        const m = calculateDayMetrics(rec, p);
+        const rowBg = rec.type === 'FRIDAY' ? 'bg-teal-50/40 text-slate-600'
+          : rec.type === 'HOLIDAY' ? 'bg-violet-50/50 text-slate-700'
+          : rec.type === 'ABSENT' ? 'bg-rose-50/40' : 'hover:bg-indigo-50/30';
+
+        let statusBadge = '';
+        if (rec.type === 'FRIDAY') statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-200">Friday Off (+${friHrs}h Auto)</span>`;
+        else if (rec.type === 'HOLIDAY') statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-200">Holiday (+${holHrs}h)</span>`;
+        else if (rec.type === 'ABSENT') statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Absent</span>`;
+        else if (m.isLate) statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700">LATE (+${m.lateMins}m)</span>`;
+        else if (m.isGrace) statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-700">Grace</span>`;
+        else statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">On Time</span>`;
+
+        let breakCell = '—';
+        if (rec.type === 'WORKING' && m.breakMins > 0) {
+          breakCell = m.isExtraBreak
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">${minsToHHMM(m.breakMins)} <span class="text-[10px]">Extra</span></span>`
+            : `<span class="font-mono text-slate-600">${minsToHHMM(m.breakMins)}</span>`;
+        }
+
+        return `
+          <tr onclick="openEditModal('${emp.id}', '${rec.date}')" class="${rowBg} cursor-pointer transition-colors">
+            <td class="py-2.5 px-3.5 font-semibold text-slate-800">${rec.date}</td>
+            <td class="py-2.5 px-2.5 text-slate-500">${rec.dayName}</td>
+            <td class="py-2.5 px-2.5 font-mono ${m.isLate ? 'text-red-600 font-bold' : 'text-slate-700'}">${rec.type === 'WORKING' ? formatTimeDisplay(rec.checkIn) : '—'}</td>
+            <td class="py-2.5 px-2.5 font-mono text-slate-600">${rec.type === 'WORKING' ? formatTimeDisplay(rec.breakOut) : '—'}</td>
+            <td class="py-2.5 px-2.5 font-mono text-slate-600">${rec.type === 'WORKING' ? formatTimeDisplay(rec.breakIn) : '—'}</td>
+            <td class="py-2.5 px-2.5">${breakCell}</td>
+            <td class="py-2.5 px-2.5 font-mono text-slate-700">${rec.type === 'WORKING' ? formatTimeDisplay(rec.checkOut) : '—'}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono font-semibold text-slate-900">${minsToHHMM(m.workMins)}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono font-semibold ${m.overtimeMins > 0 ? 'text-emerald-600' : 'text-slate-300'}">${m.overtimeMins > 0 ? '+' + minsToHHMM(m.overtimeMins) : '00:00'}</td>
+            <td class="py-2.5 px-2.5 text-right font-mono font-semibold ${m.lossMins > 0 ? 'text-rose-600' : 'text-slate-300'}">${m.lossMins > 0 ? '-' + minsToHHMM(m.lossMins) : '00:00'}</td>
+            <td class="py-2.5 px-3">${statusBadge}</td>
+            <td class="py-2.5 px-3 text-slate-500 max-w-[180px] truncate" title="${rec.note || ''}">${rec.note || '—'}</td>
+            <td class="py-2.5 px-3.5 text-right no-print">
+              <button onclick="event.stopPropagation(); openEditModal('${emp.id}', '${rec.date}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Edit Row"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 8. VIEW 3: MANUAL ENTRY (ONE-BY-ONE FAST FORM & DAILY REGISTER)
+    // =========================================================================
+    function switchManualSubTab(tab) {
+      appState.manualSubTab = tab;
+      document.getElementById('manual-panel-one-by-one').classList.toggle('hidden', tab !== 'one-by-one');
+      document.getElementById('manual-panel-daily-register').classList.toggle('hidden', tab !== 'daily-register');
+
+      const btn1 = document.getElementById('subtab-one-by-one');
+      const btn2 = document.getElementById('subtab-daily-register');
+      btn1.className = tab === 'one-by-one'
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-xs transition-colors flex items-center gap-2'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors flex items-center gap-2';
+      btn2.className = tab === 'daily-register'
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-xs transition-colors flex items-center gap-2'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors flex items-center gap-2';
+
+      if (tab === 'one-by-one') renderOneByOneForm();
+      else renderDailyQuickEntry();
+      lucide.createIcons();
+    }
+
+    function renderOneByOneForm() {
+      const empSel = document.getElementById('obo-emp');
+      const dateSel = document.getElementById('obo-date');
+
+      if (appState.employees.length === 0) {
+        empSel.innerHTML = `<option value="">No employees — Add Staff first</option>`;
+        return;
+      }
+
+      const prevEmp = empSel.value || appState.selectedEmpId || appState.employees[0].id;
+      empSel.innerHTML = appState.employees.map(e => `<option value="${e.id}">${e.name} (${e.id})</option>`).join('');
+      if (appState.employees.some(e => e.id === prevEmp)) empSel.value = prevEmp;
+
+      const emp = appState.employees.find(e => e.id === empSel.value) || appState.employees[0];
+      const prevDate = dateSel.value || appState.selectedDailyDate;
+      dateSel.innerHTML = emp.records.map(r => `<option value="${r.date}">${r.date} (${r.dayName})${r.type === 'FRIDAY' ? ' — Fri' : ''}</option>`).join('');
+      if (emp.records.some(r => r.date === prevDate)) dateSel.value = prevDate;
+
+      loadOneByOneRecord();
+      renderRecentEntries();
+    }
+
+    function loadOneByOneRecord() {
+      const emp = appState.employees.find(e => e.id === document.getElementById('obo-emp').value);
+      const dateKey = document.getElementById('obo-date').value;
+      const rec = emp?.records.find(r => r.date === dateKey);
+      if (!rec) return;
+
+      document.getElementById('obo-checkin').value = rec.checkIn || '10:00';
+      document.getElementById('obo-breakout').value = rec.breakOut || '14:00';
+      document.getElementById('obo-breakin').value = rec.breakIn || '16:00';
+      document.getElementById('obo-checkout').value = rec.checkOut || '22:00';
+      document.getElementById('obo-note').value = rec.note || '';
+      setOboType(rec.type);
+    }
+
+    function setOboType(type) {
+      appState.oboType = type;
+      ['WORKING', 'ABSENT', 'FRIDAY', 'HOLIDAY'].forEach(t => {
+        const btn = document.getElementById(`obo-type-${t}`);
+        if (!btn) return;
+        if (t === type) {
+          const activeStyles = {
+            WORKING: 'bg-indigo-600 text-white border-indigo-600',
+            ABSENT: 'bg-rose-600 text-white border-rose-600',
+            FRIDAY: 'bg-teal-600 text-white border-teal-600',
+            HOLIDAY: 'bg-violet-600 text-white border-violet-600'
+          };
+          btn.className = `obo-type-btn px-3 py-2.5 rounded-xl border text-xs font-bold shadow-xs transition-all ${activeStyles[t]}`;
+        } else {
+          btn.className = 'obo-type-btn px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 text-xs font-semibold transition-all';
+        }
+      });
+
+      const isWorking = type === 'WORKING';
+      document.getElementById('obo-time-grid').classList.toggle('opacity-40', !isWorking);
+      document.getElementById('obo-time-grid').classList.toggle('pointer-events-none', !isWorking);
+      document.getElementById('obo-holiday-box').classList.toggle('hidden', type !== 'HOLIDAY');
+      updateOboLiveCard();
+    }
+
+    function updateOboLiveCard() {
+      const emp = appState.employees.find(e => e.id === document.getElementById('obo-emp').value);
+      const dateKey = document.getElementById('obo-date').value;
+      const tempRec = {
+        type: appState.oboType,
+        checkIn: document.getElementById('obo-checkin').value,
+        breakOut: document.getElementById('obo-breakout').value,
+        breakIn: document.getElementById('obo-breakin').value,
+        checkOut: document.getElementById('obo-checkout').value
+      };
+      const m = calculateDayMetrics(tempRec, appState.policy);
+
+      document.getElementById('obo-live-emp-info').textContent = `${emp ? emp.name : '—'} • ${dateKey || '—'}`;
+      document.getElementById('obo-live-work').textContent = minsToHHMM(m.workMins);
+      document.getElementById('obo-live-break').textContent = minsToHHMM(m.breakMins);
+      document.getElementById('obo-live-ot').textContent = `+${minsToHHMM(m.overtimeMins)}`;
+      document.getElementById('obo-live-loss').textContent = `-${minsToHHMM(m.lossMins)}`;
+
+      const badge = document.getElementById('obo-live-badge');
+      const badgeMap = {
+        ON_TIME: ['On-Time', 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'],
+        GRACE: ['Grace (≤10:15)', 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'],
+        LATE: [`LATE (+${m.lateMins}m)`, 'bg-red-500/20 text-red-300 border-red-500/30'],
+        ABSENT: ['Absent', 'bg-rose-500/20 text-rose-300 border-rose-500/30'],
+        FRIDAY: ['Friday Off (+10h)', 'bg-teal-500/20 text-teal-300 border-teal-500/30'],
+        HOLIDAY: ['Holiday (+10h)', 'bg-violet-500/20 text-violet-300 border-violet-500/30']
+      };
+      const [label, cls] = badgeMap[m.status] || ['Working', 'bg-slate-700 text-slate-200'];
+      badge.textContent = label;
+      badge.className = `px-2.5 py-1 rounded-full text-xs font-bold border ${cls}`;
+    }
+
+    function saveOneByOne(mode) {
+      const empSel = document.getElementById('obo-emp');
+      const dateSel = document.getElementById('obo-date');
+      const empIdx = appState.employees.findIndex(e => e.id === empSel.value);
+      if (empIdx === -1) return showToast('Please add an employee first', true);
+
+      const emp = appState.employees[empIdx];
+      const recIdx = emp.records.findIndex(r => r.date === dateSel.value);
+      if (recIdx === -1) return;
+
+      const rec = emp.records[recIdx];
+      rec.type = appState.oboType;
+      if (rec.type === 'WORKING') {
+        rec.checkIn = document.getElementById('obo-checkin').value || '10:00';
+        rec.breakOut = document.getElementById('obo-breakout').value || '';
+        rec.breakIn = document.getElementById('obo-breakin').value || '';
+        rec.checkOut = document.getElementById('obo-checkout').value || '22:00';
+      } else {
+        rec.checkIn = ''; rec.breakOut = ''; rec.breakIn = ''; rec.checkOut = '';
+      }
+      rec.note = document.getElementById('obo-note').value.trim();
+
+      const m = calculateDayMetrics(rec, appState.policy);
+      appState.recentEntries.unshift({
+        empName: emp.name, date: rec.date, status: m.status,
+        work: minsToHHMM(m.workMins), ot: minsToHHMM(m.overtimeMins), loss: minsToHHMM(m.lossMins)
+      });
+      if (appState.recentEntries.length > 10) appState.recentEntries.pop();
+
+      saveState();
+      renderRecentEntries();
+      showToast(`Saved ${emp.name} (${rec.date})`);
+
+      if (mode === 'nextDay' && recIdx + 1 < emp.records.length) {
+        dateSel.value = emp.records[recIdx + 1].date;
+        loadOneByOneRecord();
+      } else if (mode === 'nextEmp' && empIdx + 1 < appState.employees.length) {
+        empSel.value = appState.employees[empIdx + 1].id;
+        loadOneByOneRecord();
+      }
+    }
+
+    function renderRecentEntries() {
+      const listEl = document.getElementById('recent-entries-list');
+      document.getElementById('recent-entries-count').textContent = `${appState.recentEntries.length} saved`;
+      if (appState.recentEntries.length === 0) {
+        listEl.innerHTML = `<div class="py-4 text-center text-slate-400">No entries saved yet in this session.</div>`;
+        return;
+      }
+      listEl.innerHTML = appState.recentEntries.map(item => `
+        <div class="py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <span class="font-semibold text-slate-800">${item.empName}</span>
+            <span class="text-slate-400 mx-1.5">&bull;</span>
+            <span class="font-mono text-xs text-slate-600">${item.date}</span>
+          </div>
+          <div class="flex items-center gap-2 font-mono text-xs">
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">${item.status}</span>
+            <span class="font-bold text-slate-800">${item.work}</span>
+            <span class="text-emerald-600">+${item.ot}</span>
+            <span class="text-rose-600">-${item.loss}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function populateDailyDateSelect() {
+      const sel = document.getElementById('daily-date-select');
+      const dates = appState.employees.length > 0
+        ? appState.employees[0].records.map(r => ({ date: r.date, dayName: r.dayName, isFri: r.dayName === 'Fri' }))
+        : Array.from({ length: 31 }, (_, i) => ({ date: `2026-08-${pad2(i + 1)}`, dayName: getAugustDayName(i + 1), isFri: FRIDAY_DAYS.has(i + 1) }));
+
+      sel.innerHTML = dates.map(d => `<option value="${d.date}">${d.date} (${d.dayName})${d.isFri ? ' — Friday' : ''}</option>`).join('');
+      if (dates.some(d => d.date === appState.selectedDailyDate)) sel.value = appState.selectedDailyDate;
+      else if (dates.length > 0) { appState.selectedDailyDate = dates[0].date; sel.value = dates[0].date; }
+    }
+
+    function changeDailyDate(delta) {
+      const sel = document.getElementById('daily-date-select');
+      const nextIdx = Math.min(sel.options.length - 1, Math.max(0, sel.selectedIndex + delta));
+      sel.selectedIndex = nextIdx;
+      appState.selectedDailyDate = sel.value;
+      renderDailyQuickEntry();
+    }
+
+    function renderDailyQuickEntry() {
+      populateDailyDateSelect();
+      appState.selectedDailyDate = document.getElementById('daily-date-select').value;
+      const dateKey = appState.selectedDailyDate;
+      const isFriday = getDayNameFromISO(dateKey) === 'Fri';
+      const p = appState.policy;
+      const friHrs = p.fridayCreditHours ?? 10;
+      const holHrs = p.holidayCreditHours ?? 10;
+
+      document.getElementById('btn-apply-holiday-all').textContent = `Apply Full Duty (+${holHrs}h) to All Staff`;
+
+      const friBanner = document.getElementById('daily-friday-banner');
+      if (isFriday) {
+        friBanner.classList.remove('hidden');
+        document.getElementById('daily-friday-banner-text').textContent = `Every employee automatically receives ${friHrs}:00h paid duty time with 00:00 overtime and 00:00 loss time.`;
+        document.getElementById('btn-mark-all-friday-label').textContent = `Mark All Friday Off (+${friHrs}h Auto)`;
+      } else {
+        friBanner.classList.add('hidden');
+      }
+
+      const holRec = appState.employees.map(e => e.records.find(r => r.date === dateKey)).find(r => r && r.type === 'HOLIDAY');
+      const holBanner = document.getElementById('daily-holiday-banner');
+      if (holRec) {
+        holBanner.classList.remove('hidden');
+        document.getElementById('daily-holiday-banner-title').textContent = `Holiday Declared: ${holRec.note || 'Public Holiday'} (+${holHrs}h Full Duty)`;
+      } else {
+        holBanner.classList.add('hidden');
+      }
+
+      let present = 0, late = 0, absent = 0, extraBrk = 0;
+      const rowsHtml = appState.employees.map(emp => {
+        const rec = emp.records.find(r => r.date === dateKey);
+        if (!rec) return '';
+        const m = calculateDayMetrics(rec, p);
+        if (rec.type === 'WORKING') present++;
+        if (rec.type === 'ABSENT') absent++;
+        if (m.isLate) late++;
+        if (m.isExtraBreak) extraBrk++;
+        const disabled = rec.type !== 'WORKING' ? 'disabled opacity-50' : '';
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-4"><div class="font-semibold text-slate-900">${emp.name}</div><div class="text-[11px] text-slate-500">${emp.id}</div></td>
+            <td class="py-3 px-2.5">
+              <select id="dq-type-${emp.id}" onchange="saveDailyRow('${emp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold">
+                <option value="WORKING" ${rec.type === 'WORKING' ? 'selected' : ''}>Working</option>
+                <option value="HOLIDAY" ${rec.type === 'HOLIDAY' ? 'selected' : ''}>Holiday</option>
+                <option value="FRIDAY" ${rec.type === 'FRIDAY' ? 'selected' : ''}>Friday Off</option>
+                <option value="ABSENT" ${rec.type === 'ABSENT' ? 'selected' : ''}>Absent</option>
+              </select>
+            </td>
+            <td class="py-3 px-2.5"><input id="dq-in-${emp.id}" type="time" value="${rec.checkIn || ''}" ${disabled} class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-mono" /></td>
+            <td class="py-3 px-2.5"><input id="dq-bout-${emp.id}" type="time" value="${rec.breakOut || ''}" ${disabled} class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-mono" /></td>
+            <td class="py-3 px-2.5"><input id="dq-bin-${emp.id}" type="time" value="${rec.breakIn || ''}" ${disabled} class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-mono" /></td>
+            <td class="py-3 px-2.5"><input id="dq-out-${emp.id}" type="time" value="${rec.checkOut || ''}" ${disabled} class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-mono" /></td>
+            <td class="py-3 px-2.5 text-xs font-mono">
+              <span class="font-semibold text-slate-800">${minsToHHMM(m.workMins)}</span>
+              ${m.overtimeMins > 0 ? `<span class="text-emerald-600 ml-1">+${minsToHHMM(m.overtimeMins)}</span>` : ''}
+              ${m.lossMins > 0 ? `<span class="text-rose-600 ml-1">-${minsToHHMM(m.lossMins)}</span>` : ''}
+            </td>
+            <td class="py-3 px-3"><input id="dq-note-${emp.id}" type="text" value="${(rec.note || '').replace(/"/g, '&quot;')}" placeholder="Note..." class="w-36 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" /></td>
+            <td class="py-3 px-4 text-right"><button onclick="saveDailyRow('${emp.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">Update</button></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('daily-entry-tbody').innerHTML = rowsHtml || `<tr><td colspan="9" class="py-8 text-center text-slate-400 text-sm">No employees available.</td></tr>`;
+      document.getElementById('daily-summary-strip').innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-slate-500">Present Today</div><div class="text-xl font-extrabold text-emerald-600 mt-0.5">${present}</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-slate-500">Late (&gt;10:15)</div><div class="text-xl font-extrabold text-red-600 mt-0.5">${late}</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-slate-500">Absent</div><div class="text-xl font-extrabold text-rose-600 mt-0.5">${absent}</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5"><div class="text-[11px] font-semibold text-slate-500">Extra Break (&gt;2h)</div><div class="text-xl font-extrabold text-amber-600 mt-0.5">${extraBrk}</div></div>
+      `;
+    }
+
+    function saveDailyRow(empId) {
+      const emp = appState.employees.find(e => e.id === empId);
+      const rec = emp?.records.find(r => r.date === appState.selectedDailyDate);
+      if (!rec) return;
+      const type = document.getElementById(`dq-type-${empId}`).value;
+      rec.type = type;
+      if (type === 'WORKING') {
+        rec.checkIn = document.getElementById(`dq-in-${empId}`).value || '10:00';
+        rec.breakOut = document.getElementById(`dq-bout-${empId}`).value || '';
+        rec.breakIn = document.getElementById(`dq-bin-${empId}`).value || '';
+        rec.checkOut = document.getElementById(`dq-out-${empId}`).value || '22:00';
+      } else {
+        rec.checkIn = ''; rec.breakOut = ''; rec.breakIn = ''; rec.checkOut = '';
+      }
+      rec.note = document.getElementById(`dq-note-${empId}`).value.trim();
+      saveState();
+      renderDailyQuickEntry();
+      showToast(`Updated ${emp.name} for ${rec.date}`);
+    }
+
+    function markAllFridayOff() {
+      const dateKey = appState.selectedDailyDate;
+      const friHrs = appState.policy.fridayCreditHours ?? 10;
+      appState.employees.forEach(emp => {
+        const rec = emp.records.find(r => r.date === dateKey);
+        if (rec) { rec.type = 'FRIDAY'; rec.checkIn = ''; rec.breakOut = ''; rec.breakIn = ''; rec.checkOut = ''; rec.note = 'Weekly Paid Off'; }
+      });
+      saveState();
+      renderDailyQuickEntry();
+      showToast(`All employees marked Friday Off (+${friHrs}h Auto)`);
+    }
+
+    function setDailyHolidayPreset(name) { document.getElementById('daily-holiday-name').value = name; }
+
+    function applyDailyHolidayToAll() {
+      const dateKey = appState.selectedDailyDate;
+      const occasion = document.getElementById('daily-holiday-name').value.trim() || 'Public Holiday';
+      const holHrs = appState.policy.holidayCreditHours ?? 10;
+      appState.employees.forEach(emp => {
+        const rec = emp.records.find(r => r.date === dateKey);
+        if (rec) { rec.type = 'HOLIDAY'; rec.checkIn = ''; rec.breakOut = ''; rec.breakIn = ''; rec.checkOut = ''; rec.note = occasion; }
+      });
+      saveState();
+      renderDailyQuickEntry();
+      showToast(`Declared "${occasion}" (+${holHrs}h Full Duty) for all staff`);
+    }
+
+    function clearDailyHoliday() {
+      const dateKey = appState.selectedDailyDate;
+      const isFri = getDayNameFromISO(dateKey) === 'Fri';
+      appState.employees.forEach(emp => {
+        const rec = emp.records.find(r => r.date === dateKey);
+        if (rec && rec.type === 'HOLIDAY') {
+          if (isFri) { rec.type = 'FRIDAY'; rec.note = 'Weekly Paid Off'; }
+          else { rec.type = 'WORKING'; rec.checkIn = '10:00'; rec.breakOut = '14:00'; rec.breakIn = '16:00'; rec.checkOut = '22:00'; rec.note = ''; }
+        }
+      });
+      saveState();
+      renderDailyQuickEntry();
+      showToast(`Cleared holiday on ${dateKey}`);
+    }
+
+    // =========================================================================
+    // 9. VIEW 4: POLICY SETTINGS & HOLIDAY MANAGER
+    // =========================================================================
+    function renderPolicyForm() {
+      const p = appState.policy;
+      document.getElementById('pol-start').value = p.startTime;
+      document.getElementById('pol-grace').value = p.graceMinutes;
+      document.getElementById('pol-break').value = p.standardBreakMins;
+      document.getElementById('pol-out').value = p.outTime;
+      document.getElementById('pol-target').value = p.dailyTargetHours;
+      document.getElementById('pol-friday').value = p.fridayCreditHours ?? 10;
+      document.getElementById('pol-holiday').value = p.holidayCreditHours ?? 10;
+      renderHolidayCalendarList();
+    }
+
+    function savePolicySettings(e) {
+      e.preventDefault();
+      appState.policy = {
+        startTime: document.getElementById('pol-start').value || '10:00',
+        graceMinutes: Number(document.getElementById('pol-grace').value) || 0,
+        standardBreakMins: Number(document.getElementById('pol-break').value) || 0,
+        outTime: document.getElementById('pol-out').value || '22:00',
+        dailyTargetHours: Number(document.getElementById('pol-target').value) || 10,
+        fridayCreditHours: Number(document.getElementById('pol-friday').value) ?? 10,
+        holidayCreditHours: Number(document.getElementById('pol-holiday').value) ?? 10
+      };
+      saveState();
+      renderAll();
+      showToast('HR Policy updated & all attendance logs recalculated!');
+    }
+
+    function applyHolidayRange(startDate, endDate, occasion, scopeEmpId = 'ALL') {
+      const targets = scopeEmpId === 'ALL' ? appState.employees : appState.employees.filter(e => e.id === scopeEmpId);
+      let count = 0;
+      targets.forEach(emp => {
+        emp.records.forEach(rec => {
+          if (rec.date >= startDate && rec.date <= endDate) {
+            rec.type = 'HOLIDAY'; rec.checkIn = ''; rec.breakOut = ''; rec.breakIn = ''; rec.checkOut = ''; rec.note = occasion;
+            count++;
+          }
+        });
+      });
+      saveState();
+      renderAll();
+      showToast(`Declared "${occasion}" across ${targets.length} staff`);
+    }
+
+    function addHolidayFromManager(e) {
+      e.preventDefault();
+      const start = document.getElementById('hm-start-date').value;
+      const end = document.getElementById('hm-end-date').value || start;
+      const occasion = document.getElementById('hm-occasion').value.trim() || 'Public Holiday';
+      applyHolidayRange(start, end, occasion, 'ALL');
+      document.getElementById('hm-occasion').value = '';
+    }
+
+    function renderHolidayCalendarList() {
+      const container = document.getElementById('holiday-calendar-list');
+      if (!container) return;
+      const holHrs = appState.policy.holidayCreditHours ?? 10;
+      const holMap = new Map();
+      appState.employees.forEach(emp => {
+        emp.records.forEach(rec => {
+          if (rec.type === 'HOLIDAY') {
+            if (!holMap.has(rec.date)) holMap.set(rec.date, { date: rec.date, dayName: rec.dayName, note: rec.note || 'Public Holiday', count: 0 });
+            holMap.get(rec.date).count++;
+          }
+        });
+      });
+      const list = Array.from(holMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No holidays declared yet.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(h => `
+        <div class="flex items-center justify-between px-4 py-3 bg-white hover:bg-slate-50 transition-colors">
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-violet-100 text-violet-800 text-xs font-bold font-mono">${h.date} (${h.dayName})</span>
+            <div>
+              <div class="text-sm font-semibold text-slate-900">${h.note}</div>
+              <div class="text-[11px] text-slate-500">Credited +${holHrs}:00h Full Duty &bull; ${h.count}/${appState.employees.length} staff</div>
+            </div>
+          </div>
+          <button onclick="removeHolidayDate('${h.date}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Remove</span></button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function removeHolidayDate(dateKey) {
+      const isFri = getDayNameFromISO(dateKey) === 'Fri';
+      appState.employees.forEach(emp => {
+        const rec = emp.records.find(r => r.date === dateKey);
+        if (rec && rec.type === 'HOLIDAY') {
+          if (isFri) { rec.type = 'FRIDAY'; rec.note = 'Weekly Paid Off'; }
+          else { rec.type = 'WORKING'; rec.checkIn = '10:00'; rec.breakOut = '14:00'; rec.breakIn = '16:00'; rec.checkOut = '22:00'; rec.note = ''; }
+        }
+      });
+      saveState();
+      renderAll();
+      showToast(`Removed holiday on ${dateKey}`);
+    }
+
+    // =========================================================================
+    // 10. AUTOMATIC OLD EXCEL IMPORT & EXPORT (SHEETJS)
+    // =========================================================================
+    function openImportModal() {
+      resetImportModalToUpload();
+      const m = document.getElementById('import-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeImportModal() {
+      const m = document.getElementById('import-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function resetImportModalToUpload() {
+      parsedImportSheets = [];
+      document.getElementById('excel-file-input').value = '';
+      document.getElementById('import-step-upload').classList.remove('hidden');
+      document.getElementById('import-step-preview').classList.add('hidden');
+      const btn = document.getElementById('btn-confirm-import');
+      btn.classList.add('hidden'); btn.disabled = true;
+    }
+
+    function handleExcelDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('border-emerald-500', 'bg-emerald-50/60');
+      const file = e.dataTransfer.files?.[0];
+      if (file) processExcelFile(file);
+    }
+
+    function handleExcelFileSelect(e) {
+      const file = e.target.files?.[0];
+      if (file) processExcelFile(file);
+    }
+
+    function parseExcelDateCell(val) {
+      if (val === null || val === undefined || val === '') return null;
+      if (typeof val === 'number' && val > 20000 && val < 80000) {
+        const d = XLSX.SSF.parse_date_code(val);
+        if (d) return `${d.y}-${pad2(d.m)}-${pad2(d.d)}`;
+      }
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return `${val.getFullYear()}-${pad2(val.getMonth() + 1)}-${pad2(val.getDate())}`;
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) {
+        const [y, m, d] = s.split('-');
+        return `${y}-${pad2(m)}-${pad2(d)}`;
+      }
+      const parsed = new Date(s);
+      if (!isNaN(parsed.getTime()) && s.length >= 6) {
+        return `${parsed.getFullYear()}-${pad2(parsed.getMonth() + 1)}-${pad2(parsed.getDate())}`;
+      }
+      return null;
+    }
+
+    function parseExcelTimeCell(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'number' && val >= 0 && val < 1) {
+        const totalMins = Math.round(val * 24 * 60);
+        const h = Math.floor(totalMins / 60) % 24;
+        const m = totalMins % 60;
+        return `${pad2(h)}:${pad2(m)}`;
+      }
+      const s = String(val).trim();
+      const m12 = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+      if (m12) {
+        let h = Number(m12[1]), min = Number(m12[2]);
+        const ap = m12[3].toUpperCase();
+        if (ap === 'PM' && h < 12) h += 12;
+        if (ap === 'AM' && h === 12) h = 0;
+        return `${pad2(h)}:${pad2(min)}`;
+      }
+      const m24 = s.match(/^(\d{1,2}):(\d{2})/);
+      if (m24) return `${pad2(m24[1])}:${pad2(m24[2])}`;
+      return '';
+    }
+
+    function processExcelFile(file) {
+      if (typeof XLSX === 'undefined') {
+        return showToast('Excel library (SheetJS) failed to load. Check internet connection.', true);
+      }
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          parsedImportSheets = [];
+
+          workbook.SheetNames.forEach((sheetName, idx) => {
+            const ws = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+            if (!rows || rows.length < 2) return;
+
+            // Scan first 6 rows for header row
+            let headerIdx = -1;
+            let colMap = { date: 0, day: 1, checkIn: 2, breakOut: 3, breakIn: 4, checkOut: 5, note: 9 };
+
+            for (let r = 0; r < Math.min(6, rows.length); r++) {
+              const rowStrs = rows[r].map(c => String(c || '').toLowerCase().trim());
+              const dIdx = rowStrs.findIndex(c => c.includes('date'));
+              const inIdx = rowStrs.findIndex(c => c.includes('check-in') || c.includes('check in') || c === 'in');
+              if (dIdx !== -1 && inIdx !== -1) {
+                headerIdx = r;
+                colMap.date = dIdx;
+                colMap.day = rowStrs.findIndex(c => c === 'day');
+                colMap.checkIn = inIdx;
+                colMap.breakOut = rowStrs.findIndex(c => c.includes('lunch-out') || c.includes('lonch-out') || c.includes('break out') || c.includes('lunch out'));
+                colMap.breakIn = rowStrs.findIndex(c => c.includes('lunch-in') || c.includes('lonch-in') || c.includes('break in') || c.includes('lunch in'));
+                colMap.checkOut = rowStrs.findIndex(c => c.includes('check-out') || c.includes('check out') || c === 'out');
+                colMap.note = rowStrs.findIndex(c => c.includes('note') || c.includes('remark'));
+                break;
+              }
+            }
+            if (headerIdx === -1) return;
+
+            // Detect employee name from sheetName or A1
+            let empName = sheetName.trim();
+            if (empName.toLowerCase() === 'sheet1' && rows[0] && rows[0][0]) {
+              empName = String(rows[0][0]).trim();
+            }
+
+            const records = [];
+            for (let r = headerIdx + 1; r < rows.length; r++) {
+              const row = rows[r];
+              const rowJoined = row.map(c => String(c || '').toLowerCase()).join(' ');
+              if (rowJoined.includes('total duty') || rowJoined.includes('total over time') || rowJoined.includes('total loss')) continue;
+
+              const isoDate = parseExcelDateCell(row[colMap.date]);
+              if (!isoDate) continue;
+
+              const rawIn = String(row[colMap.checkIn] ?? '').trim();
+              const rawOut = colMap.checkOut !== -1 ? String(row[colMap.checkOut] ?? '').trim() : '';
+              const rawNote = colMap.note !== -1 ? String(row[colMap.note] ?? '').trim() : '';
+              const combinedText = `${rawIn} ${rawOut} ${rawNote}`.toLowerCase();
+
+              const dayName = (colMap.day !== -1 && row[colMap.day]) ? String(row[colMap.day]).trim().substring(0, 3) : getDayNameFromISO(isoDate);
+              const dayNum = Number(isoDate.split('-')[2]) || 1;
+
+              let type = 'WORKING';
+              let checkIn = '', breakOut = '', breakIn = '', checkOut = '', note = rawNote;
+
+              if (combinedText.includes('friday') || (dayName.toLowerCase() === 'fri' && !parseExcelTimeCell(row[colMap.checkIn]))) {
+                type = 'FRIDAY';
+                note = note || 'Weekly Paid Off';
+              } else if (combinedText.includes('holiday') || combinedText.includes('eid') || combinedText.includes('puja')) {
+                type = 'HOLIDAY';
+                note = note || 'Public Holiday';
+              } else if (combinedText.includes('absent')) {
+                type = 'ABSENT';
+                note = note || 'Absent';
+              } else {
+                checkIn = parseExcelTimeCell(row[colMap.checkIn]);
+                breakOut = colMap.breakOut !== -1 ? parseExcelTimeCell(row[colMap.breakOut]) : '';
+                breakIn = colMap.breakIn !== -1 ? parseExcelTimeCell(row[colMap.breakIn]) : '';
+                checkOut = colMap.checkOut !== -1 ? parseExcelTimeCell(row[colMap.checkOut]) : '';
+                if (!checkIn && !checkOut) {
+                  type = 'ABSENT';
+                }
+              }
+
+              records.push({ date: isoDate, dayNum, dayName, type, checkIn, breakOut, breakIn, checkOut, note });
+            }
+
+            if (records.length > 0) {
+              parsedImportSheets.push({
+                sheetName,
+                empName,
+                selected: !sheetName.toLowerCase().includes('demo'),
+                records
+              });
+            }
+          });
+
+          if (parsedImportSheets.length === 0) {
+            return showToast('No valid attendance sheets detected in this file.', true);
+          }
+
+          renderImportPreview(file.name);
+        } catch (err) {
+          console.error(err);
+          showToast('Failed to parse Excel file. Please check the file format.', true);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderImportPreview(filename) {
+      document.getElementById('import-step-upload').classList.add('hidden');
+      document.getElementById('import-step-preview').classList.remove('hidden');
+      document.getElementById('import-filename-label').textContent = `File: ${filename}`;
+      document.getElementById('import-summary-label').textContent = `Detected ${parsedImportSheets.length} employee sheet(s). Check the sheets you want to import.`;
+
+      const listEl = document.getElementById('import-sheets-list');
+      listEl.innerHTML = parsedImportSheets.map((s, idx) => {
+        const firstDate = s.records[0]?.date || '—';
+        const lastDate = s.records[s.records.length - 1]?.date || '—';
+        const sampleRows = s.records.slice(0, 3).map(r => `
+          <tr class="border-t border-slate-100 text-[11px] font-mono text-slate-600">
+            <td class="py-1 px-2">${r.date}</td>
+            <td class="py-1 px-2">${r.type}</td>
+            <td class="py-1 px-2">${r.checkIn || '—'}</td>
+            <td class="py-1 px-2">${r.breakOut || '—'} - ${r.breakIn || '—'}</td>
+            <td class="py-1 px-2">${r.checkOut || '—'}</td>
+          </tr>
+        `).join('');
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-3.5 bg-white space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" ${s.selected ? 'checked' : ''} onchange="parsedImportSheets[${idx}].selected = this.checked" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                <span class="font-bold text-sm text-slate-900">${s.empName}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">${s.records.length} rows</span>
+              </label>
+              <span class="text-[11px] font-mono text-slate-500">${firstDate} → ${lastDate}</span>
+            </div>
+            <div class="overflow-x-auto bg-slate-50 rounded-lg border border-slate-100">
+              <table class="w-full text-left">
+                <thead><tr class="text-[10px] uppercase text-slate-400"><th class="py-1 px-2">Date</th><th class="py-1 px-2">Type</th><th class="py-1 px-2">In</th><th class="py-1 px-2">Break</th><th class="py-1 px-2">Out</th></tr></thead>
+                <tbody>${sampleRows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const btn = document.getElementById('btn-confirm-import');
+      btn.classList.remove('hidden');
+      btn.disabled = false;
+    }
+
+    function commitExcelImport() {
+      const selected = parsedImportSheets.filter(s => s.selected);
+      if (selected.length === 0) return showToast('Please select at least one sheet to import.', true);
+
+      const mode = document.querySelector('input[name="import-mode"]:checked')?.value || 'replace';
+      const anonymize = document.getElementById('import-anonymize').checked;
+
+      const startIdx = mode === 'replace' ? 0 : appState.employees.length;
+      const newEmps = selected.map((s, i) => {
+        const num = startIdx + i + 1;
+        return {
+          id: `EMP-${String(num).padStart(3, '0')}`,
+          name: anonymize ? (DEMO_MASK_NAMES[(num - 1) % DEMO_MASK_NAMES.length]) : s.empName,
+          role: 'Imported Staff',
+          avatarColor: AVATAR_COLORS[num % AVATAR_COLORS.length],
+          records: s.records
+        };
+      });
+
+      if (mode === 'replace') appState.employees = newEmps;
+      else appState.employees = [...appState.employees, ...newEmps];
+
+      if (appState.employees.length > 0) {
+        appState.selectedEmpId = appState.employees[0].id;
+        appState.selectedDailyDate = appState.employees[0].records[0]?.date || '2026-08-01';
+      }
+
+      saveState();
+      closeImportModal();
+      switchView('dashboard');
+      showToast(`Imported ${newEmps.length} employee sheet(s) successfully!`);
+    }
+
+    function downloadSampleExcel() {
+      if (typeof XLSX === 'undefined') return showToast('Excel library not loaded.', true);
+      const wb = XLSX.utils.book_new();
+      const sampleStaff = generateDemoEmployees().slice(0, 2);
+      sampleStaff.forEach(emp => {
+        const aoa = [
+          [emp.name, '', '', '', '', '', '', '', '', ''],
+          ['Date', 'Day', 'Check-In', 'Lunch-Out', 'Lunch-In', 'Check-Out', 'Work Hour', 'Overtime', 'Loss Time', 'Note']
+        ];
+        emp.records.forEach(r => {
+          const m = calculateDayMetrics(r, appState.policy);
+          aoa.push([
+            r.date, r.dayName,
+            r.type === 'WORKING' ? r.checkIn : r.type,
+            r.breakOut || '', r.breakIn || '', r.checkOut || '',
+            minsToHHMM(m.workMins), minsToHHMM(m.overtimeMins), minsToHHMM(m.lossMins), r.note || ''
+          ]);
+        });
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        XLSX.utils.book_append_sheet(wb, ws, emp.name.substring(0, 31));
+      });
+      XLSX.writeFile(wb, 'DutyPulse_Sample_Aug2026.xlsx');
+      showToast('Downloaded DutyPulse_Sample_Aug2026.xlsx');
+    }
+
+    function exportFullWorkbook() {
+      if (typeof XLSX === 'undefined') return showToast('Excel library not loaded.', true);
+      if (appState.employees.length === 0) return showToast('No data to export.', true);
+      const wb = XLSX.utils.book_new();
+      appState.employees.forEach(emp => {
+        const s = calculateEmployeeSummary(emp, appState.policy);
+        const aoa = [
+          [`${emp.name} (${emp.id})`, emp.role, '', '', '', '', '', '', '', ''],
+          ['Date', 'Day', 'Check-In', 'Lunch-Out', 'Lunch-In', 'Check-Out', 'Work Hour', 'Overtime (+)', 'Loss Time (-)', 'Note']
+        ];
+        emp.records.forEach(r => {
+          const m = calculateDayMetrics(r, appState.policy);
+          aoa.push([
+            r.date, r.dayName,
+            r.type === 'WORKING' ? r.checkIn : r.type,
+            r.breakOut || '', r.breakIn || '', r.checkOut || '',
+            minsToHHMM(m.workMins), minsToHHMM(m.overtimeMins), minsToHHMM(m.lossMins), r.note || ''
+          ]);
+        });
+        aoa.push(['', '', '', '', '', 'Total Duty', minsToHHMM(s.totalWorkMins), minsToHHMM(s.totalOTMins), minsToHHMM(s.totalLossMins), '']);
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        XLSX.utils.book_append_sheet(wb, ws, emp.name.substring(0, 31));
+      });
+      XLSX.writeFile(wb, 'DutyPulse_Full_Workbook_Aug2026.xlsx');
+      showToast('Exported DutyPulse_Full_Workbook_Aug2026.xlsx');
+    }
+
+    function exportCSV() {
+      const p = appState.policy;
+      let csv = '', filename = 'DutyPulse_HR_Summary_Aug2026.csv';
+      if (appState.activeView === 'sheets') {
+        const emp = appState.employees.find(e => e.id === appState.selectedEmpId);
+        if (!emp) return;
+        filename = `${emp.name.replace(/\s+/g, '_')}_DutySheet.csv`;
+        csv = 'Date,Day,Type,Check-In,Break Out,Break In,Break Duration,Check-Out,Work Hour,Overtime (+),Loss Time (-),Status,HR Note\n';
+        emp.records.forEach(rec => {
+          const m = calculateDayMetrics(rec, p);
+          csv += [rec.date, rec.dayName, rec.type, rec.checkIn || '', rec.breakOut || '', rec.breakIn || '', minsToHHMM(m.breakMins), rec.checkOut || '', minsToHHMM(m.workMins), minsToHHMM(m.overtimeMins), minsToHHMM(m.lossMins), m.status, `"${(rec.note || '').replace(/"/g, '""')}"`].join(',') + '\n';
+        });
+      } else {
+        csv = 'Employee ID,Name,Role,Present,Paid Fridays,Paid Holidays,Absent,Late (>10:15),Total Duty,Overtime (+),Loss Time (-),Net Balance\n';
+        appState.employees.forEach(emp => {
+          const s = calculateEmployeeSummary(emp, p);
+          csv += [emp.id, `"${emp.name}"`, `"${emp.role}"`, s.presentDays, s.fridayDays, s.holidayDays, s.absentDays, s.lateCount, minsToHHMM(s.totalWorkMins), minsToHHMM(s.totalOTMins), minsToHHMM(s.totalLossMins), minsToHHMM(s.netBalanceMins)].join(',') + '\n';
+        });
+      }
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`);
+    }
+
+    // =========================================================================
+    // 11. MODALS (EDIT, ADD STAFF, HOLIDAY, CONFIRMATION)
+    // =========================================================================
+    function openEditModal(empId, dateKey) {
+      const emp = appState.employees.find(e => e.id === empId);
+      const rec = emp?.records.find(r => r.date === dateKey);
+      if (!rec) return;
+      document.getElementById('edit-emp-id').value = empId;
+      document.getElementById('edit-date-key').value = dateKey;
+      document.getElementById('edit-modal-title').textContent = `Edit Attendance — ${emp.name}`;
+      document.getElementById('edit-modal-subtitle').textContent = `${rec.date} (${rec.dayName})`;
+      document.getElementById('edit-type').value = rec.type;
+      document.getElementById('edit-checkin').value = rec.checkIn || '10:00';
+      document.getElementById('edit-breakout').value = rec.breakOut || '14:00';
+      document.getElementById('edit-breakin').value = rec.breakIn || '16:00';
+      document.getElementById('edit-checkout').value = rec.checkOut || '22:00';
+      document.getElementById('edit-note').value = rec.note || '';
+      toggleEditTimeFields();
+      updateEditLivePreview();
+      const m = document.getElementById('edit-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const m = document.getElementById('edit-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function toggleEditTimeFields() {
+      const typeVal = document.getElementById('edit-type').value;
+      const isWorking = typeVal === 'WORKING';
+      document.getElementById('edit-time-fields').classList.toggle('opacity-40', !isWorking);
+      document.getElementById('edit-time-fields').classList.toggle('pointer-events-none', !isWorking);
+      document.getElementById('edit-holiday-presets').classList.toggle('hidden', typeVal !== 'HOLIDAY');
+    }
+
+    function updateEditLivePreview() {
+      const m = calculateDayMetrics({
+        type: document.getElementById('edit-type').value,
+        checkIn: document.getElementById('edit-checkin').value,
+        breakOut: document.getElementById('edit-breakout').value,
+        breakIn: document.getElementById('edit-breakin').value,
+        checkOut: document.getElementById('edit-checkout').value
+      }, appState.policy);
+      document.getElementById('edit-live-preview').innerHTML = `
+        <div class="bg-white rounded-lg p-2 border border-slate-200"><div class="text-[10px] text-slate-400 font-semibold">Work Hr</div><div class="text-sm font-bold font-mono text-slate-900">${minsToHHMM(m.workMins)}</div></div>
+        <div class="bg-white rounded-lg p-2 border border-slate-200"><div class="text-[10px] text-slate-400 font-semibold">Overtime</div><div class="text-sm font-bold font-mono text-emerald-600">+${minsToHHMM(m.overtimeMins)}</div></div>
+        <div class="bg-white rounded-lg p-2 border border-slate-200"><div class="text-[10px] text-slate-400 font-semibold">Loss Time</div><div class="text-sm font-bold font-mono text-rose-600">-${minsToHHMM(m.lossMins)}</div></div>
+        <div class="bg-white rounded-lg p-2 border border-slate-200"><div class="text-[10px] text-slate-400 font-semibold">Status</div><div class="text-xs font-bold mt-0.5 ${m.isLate ? 'text-red-600' : 'text-indigo-600'}">${m.status}</div></div>
+      `;
+    }
+
+    function saveAttendanceEdit(e) {
+      e.preventDefault();
+      const emp = appState.employees.find(x => x.id === document.getElementById('edit-emp-id').value);
+      const rec = emp?.records.find(r => r.date === document.getElementById('edit-date-key').value);
+      if (!rec) return;
+      rec.type = document.getElementById('edit-type').value;
+      if (rec.type === 'WORKING') {
+        rec.checkIn = document.getElementById('edit-checkin').value;
+        rec.breakOut = document.getElementById('edit-breakout').value;
+        rec.breakIn = document.getElementById('edit-breakin').value;
+        rec.checkOut = document.getElementById('edit-checkout').value;
+      } else {
+        rec.checkIn = ''; rec.breakOut = ''; rec.breakIn = ''; rec.checkOut = '';
+      }
+      rec.note = document.getElementById('edit-note').value.trim();
+      saveState();
+      closeEditModal();
+      renderAll();
+      showToast(`Saved ${emp.name} (${rec.date})`);
+    }
+
+    function openAddEmployeeModal() {
+      document.getElementById('new-emp-name').value = '';
+      document.getElementById('new-emp-id').value = '';
+      document.getElementById('new-emp-role').value = '';
+      const m = document.getElementById('add-emp-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeAddEmployeeModal() {
+      const m = document.getElementById('add-emp-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function addNewEmployee(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-emp-name').value.trim();
+      const role = document.getElementById('new-emp-role').value.trim();
+      const customId = document.getElementById('new-emp-id').value.trim();
+      if (!name || !role) return;
+      const nextNum = appState.employees.length + 1;
+      const newEmp = {
+        id: customId || `EMP-${String(nextNum).padStart(3, '0')}`,
+        name, role,
+        avatarColor: AVATAR_COLORS[nextNum % AVATAR_COLORS.length],
+        records: buildMonthRecords({}, true)
+      };
+      appState.employees.push(newEmp);
+      appState.selectedEmpId = newEmp.id;
+      saveState();
+      closeAddEmployeeModal();
+      renderAll();
+      showToast(`Added ${name} (${newEmp.id})`);
+    }
+
+    function promptDeleteCurrentEmployee() {
+      const emp = appState.employees.find(e => e.id === appState.selectedEmpId);
+      if (!emp) return;
+      openConfirmModal('deleteEmp', emp);
+    }
+
+    function openHolidayModal() {
+      const sel = document.getElementById('modal-hol-scope');
+      sel.innerHTML = `<option value="ALL">All Employees (${appState.employees.length})</option>` +
+        appState.employees.map(e => `<option value="${e.id}">${e.name} (${e.id})</option>`).join('');
+      document.getElementById('modal-hol-name').value = '';
+      const m = document.getElementById('holiday-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeHolidayModal() {
+      const m = document.getElementById('holiday-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function submitHolidayModal(e) {
+      e.preventDefault();
+      const start = document.getElementById('modal-hol-start').value;
+      const end = document.getElementById('modal-hol-end').value || start;
+      const name = document.getElementById('modal-hol-name').value.trim() || 'Public Holiday';
+      const scope = document.getElementById('modal-hol-scope').value;
+      applyHolidayRange(start, end, name, scope);
+      closeHolidayModal();
+    }
+
+    function openConfirmModal(action, payload = null) {
+      pendingConfirmAction = { action, payload };
+      const title = document.getElementById('confirm-modal-title');
+      const desc = document.getElementById('confirm-modal-desc');
+      if (action === 'reset') {
+        title.textContent = 'Reset All Demo Data?';
+        desc.textContent = 'Restores the 6 demo employees (Korim, Rohim, Salam...), August 2026 logs, and default HR policy.';
+      } else if (action === 'blank') {
+        title.textContent = 'Start Blank (0 Records)?';
+        desc.textContent = 'Clears all current employees so you can start entering staff one-by-one or import an Excel file.';
+      } else if (action === 'deleteEmp') {
+        title.textContent = `Delete ${payload.name}?`;
+        desc.textContent = `Permanently removes ${payload.name} (${payload.id}) and all their attendance records.`;
+      }
+      const m = document.getElementById('confirm-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const m = document.getElementById('confirm-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      pendingConfirmAction = null;
+    }
+
+    function executeConfirmAction() {
+      if (!pendingConfirmAction) return;
+      const { action, payload } = pendingConfirmAction;
+      if (action === 'reset') {
+        localStorage.removeItem(STORAGE_KEY);
+        appState.policy = { ...DEFAULT_POLICY };
+        appState.employees = generateDemoEmployees();
+        appState.selectedEmpId = 'EMP-001';
+        saveState();
+        showToast('Demo data restored');
+      } else if (action === 'blank') {
+        appState.employees = [];
+        appState.selectedEmpId = '';
+        appState.recentEntries = [];
+        saveState();
+        showToast('Cleared all staff. Ready for blank manual entry or Excel import!');
+      } else if (action === 'deleteEmp' && payload) {
+        appState.employees = appState.employees.filter(e => e.id !== payload.id);
+        appState.selectedEmpId = appState.employees[0]?.id || '';
+        saveState();
+        showToast(`Deleted ${payload.name}`);
+      }
+      closeConfirmModal();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 12. MASTER RENDER & INIT
+    // =========================================================================
+    function renderAll() {
+      updateSidebarPolicySummary();
+      document.getElementById('time-format-label').textContent = appState.use12Hour ? '12h' : '24h';
+      if (appState.activeView === 'dashboard') renderDashboard();
+      else if (appState.activeView === 'sheets') renderDutySheetsView();
+      else if (appState.activeView === 'daily') switchManualSubTab(appState.manualSubTab);
+      else if (appState.activeView === 'policy') renderPolicyForm();
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      switchView('dashboard');
+    });
+  </script>
+</body>
+</html>
